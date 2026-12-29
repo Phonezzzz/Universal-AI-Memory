@@ -1,0 +1,18 @@
+{
+  "test_kind": "synthetic direct Store call; no socket/provider/native hook/model execution",
+  "events": 100,
+  "ack_ms": {
+    "median": 0.212866,
+    "p95": 0.380004,
+    "max": 0.486542
+  },
+  "forced_child": {
+    "returncode": -9,
+    "child_ack_ms": 0.541674,
+    "ack_to_kill_ms": 121.488742,
+    "durable_observation_reopen_epoch_increment": 1,
+    "semantic_checkpoint_unchanged": true,
+    "semantic_draft_not_persisted": true
+  },
+  "interpretation": "Measured durable observation ack path and measured pending-work gap in this synthetic child. Not a bound on native hook or semantic checkpoint loss."
+}

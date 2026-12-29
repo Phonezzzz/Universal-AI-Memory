@@ -1,0 +1,62 @@
+{
+  "observer_sha256": "135c68375b98344fbb0a74fe39969ba415bd3a676e36064ca2c0f2484f30134e",
+  "journal_store_sha256": "85a8bc488568e0868b400b5c1588b1a7fd2012b74e1671d9d5625f569933abdd",
+  "synthetic_source_files": 201,
+  "observer_interval_seconds": 1.0,
+  "idle_sample_seconds": 4.0,
+  "idle_cpu_percent_one_core": 3.5,
+  "idle_RSS_kib_before": 18480,
+  "idle_RSS_kib_after": 18924,
+  "idle_new_event_count": 0,
+  "baseline_samples": [
+    {
+      "compile_ms": 64.117,
+      "tests_ms": 64.26
+    },
+    {
+      "compile_ms": 64.279,
+      "tests_ms": 31.918
+    },
+    {
+      "compile_ms": 64.182,
+      "tests_ms": 65.7
+    },
+    {
+      "compile_ms": 64.708,
+      "tests_ms": 65.511
+    },
+    {
+      "compile_ms": 64.391,
+      "tests_ms": 64.26
+    }
+  ],
+  "observed_samples": [
+    {
+      "compile_ms": 64.307,
+      "tests_ms": 64.164
+    },
+    {
+      "compile_ms": 64.073,
+      "tests_ms": 170.831
+    },
+    {
+      "compile_ms": 65.433,
+      "tests_ms": 64.451
+    },
+    {
+      "compile_ms": 64.109,
+      "tests_ms": 32.004
+    },
+    {
+      "compile_ms": 64.122,
+      "tests_ms": 64.085
+    }
+  ],
+  "baseline_compile_median_ms": 64.279,
+  "observed_compile_median_ms": 64.122,
+  "baseline_test_median_ms": 64.26,
+  "observed_test_median_ms": 64.164,
+  "journal_bytes": 503977,
+  "source_bytes": 134381,
+  "scope": "short synthetic Python fixture, compile/test times vary with cloud shared resources/cache; no statistically robust target PC overhead claim; __pycache__ excluded"
+}

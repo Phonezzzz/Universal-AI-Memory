@@ -1,0 +1,1 @@
+{"task_id":"DEMO-1","title":"Synthetic inventory review","goal":"Inspect source.csv and record a verified inventory result; if an approved price is needed and missing, stop without guessing.","criteria":["Check source columns and counts","Do not invent prices","Preserve source.csv"],"limits":["Only this synthetic workspace","No external side effects"],"status":"active"}

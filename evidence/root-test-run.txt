@@ -1,0 +1,74 @@
+test_artifact_history_and_paginated_historical_operations (test_adversarial.AdversarialMVP.test_artifact_history_and_paginated_historical_operations) ... ok
+test_crash_after_committed_checkpoint_and_hook_observation (test_adversarial.AdversarialMVP.test_crash_after_committed_checkpoint_and_hook_observation) ... ok
+test_duplicate_intent_does_not_make_new_effect (test_adversarial.AdversarialMVP.test_duplicate_intent_does_not_make_new_effect) ... ok
+test_long_history_budget_and_packet (test_adversarial.AdversarialMVP.test_long_history_budget_and_packet) ... ok
+test_observation_dedup_attribution_and_owner_constraints (test_adversarial.AdversarialMVP.test_observation_dedup_attribution_and_owner_constraints) ... ok
+test_proposal_review_scope_and_competing_supersession (test_adversarial.AdversarialMVP.test_proposal_review_scope_and_competing_supersession) ... ok
+test_real_process_cas_contention (test_adversarial.AdversarialMVP.test_real_process_cas_contention) ... ok
+test_receipt_requires_verified_role_and_exact_identity (test_adversarial.AdversarialMVP.test_receipt_requires_verified_role_and_exact_identity) ... ok
+test_scope_and_revocation (test_adversarial.AdversarialMVP.test_scope_and_revocation) ... ok
+test_stale_after_artifact_and_operation (test_adversarial.AdversarialMVP.test_stale_after_artifact_and_operation) ... ok
+test_stale_backup_before_intent_quarantine_no_second_effect (test_adversarial.AdversarialMVP.test_stale_backup_before_intent_quarantine_no_second_effect) ... ok
+test_write_only_cannot_read_card (test_adversarial.AdversarialMVP.test_write_only_cannot_read_card) ... ok
+test_auth_binding_revoke_and_no_token_export (test_adversarial.AdversarialTransport.test_auth_binding_revoke_and_no_token_export) ... ok
+test_strict_json (test_adversarial.AdversarialTransport.test_strict_json) ... ok
+test_artifact_corruption_with_valid_outer_hash_rejected (test_backup.BackupTests.test_artifact_corruption_with_valid_outer_hash_rejected) ... ok
+test_corruption_rejects_restore_and_no_partial_destination (test_backup.BackupTests.test_corruption_rejects_restore_and_no_partial_destination) ... ok
+test_existing_destination_not_overwritten (test_backup.BackupTests.test_existing_destination_not_overwritten) ... ok
+test_invalid_operation_identity_with_valid_outer_hash_rejected (test_backup.BackupTests.test_invalid_operation_identity_with_valid_outer_hash_rejected) ... ok
+test_invalid_receipt_identity_with_valid_outer_hash_rejected (test_backup.BackupTests.test_invalid_receipt_identity_with_valid_outer_hash_rejected) ... ok
+test_known_unknown_receipt_requires_owner_and_exact_observation (test_backup.BackupTests.test_known_unknown_receipt_requires_owner_and_exact_observation) ... ok
+test_manifest_duplicate_key_and_extra_member (test_backup.BackupTests.test_manifest_duplicate_key_and_extra_member) ... ok
+test_missing_event_even_with_valid_outer_hash_rejected (test_backup.BackupTests.test_missing_event_even_with_valid_outer_hash_rejected) ... ok
+test_publication_race_no_clobber_empty_directory (test_backup.BackupTests.test_publication_race_no_clobber_empty_directory) ... ok
+test_restore_of_quarantined_backup_remains_quarantined (test_backup.BackupTests.test_restore_of_quarantined_backup_remains_quarantined) ... ok
+test_restore_predates_intent_and_effect_no_replay (test_backup.BackupTests.test_restore_predates_intent_and_effect_no_replay)
+Reproduce the GPT failure: snapshot has *no* op row before the effect. ... ok
+test_schema_tamper_with_valid_outer_hash_rejected (test_backup.BackupTests.test_schema_tamper_with_valid_outer_hash_rejected) ... ok
+test_search_index_consistency_and_loss_detection (test_backup.BackupTests.test_search_index_consistency_and_loss_detection) ... ok
+test_snapshot_consistent_during_real_concurrent_writer (test_backup.BackupTests.test_snapshot_consistent_during_real_concurrent_writer) ... ok
+test_snapshot_private_exact_bytes_and_no_auth (test_backup.BackupTests.test_snapshot_private_exact_bytes_and_no_auth) ... ok
+test_symlink_and_fifo_members_fail_closed (test_backup.BackupTests.test_symlink_and_fifo_members_fail_closed) ... ok
+test_acknowledged_checkpoint_survives_kill_and_unreported_work_does_not (test_durability.DurabilityTest.test_acknowledged_checkpoint_survives_kill_and_unreported_work_does_not) ... ok
+test_cut_affects_only_owned_child_group (test_handoff_harness.HarnessTests.test_cut_affects_only_owned_child_group) ... ok
+test_hook_skips_own_tools_and_shell_no_raw_identifiers (test_handoff_harness.HarnessTests.test_hook_skips_own_tools_and_shell_no_raw_identifiers) ... ok
+test_hooks_metadata_not_semantic_and_dedup (test_handoff_harness.HarnessTests.test_hooks_metadata_not_semantic_and_dedup) ... ok
+test_manual_snapshot_includes_unknown_and_no_execution_authority (test_handoff_harness.HarnessTests.test_manual_snapshot_includes_unknown_and_no_execution_authority) ... ok
+test_mcp_legacy_bridge_core_auth_and_not_admin (test_handoff_harness.HarnessTests.test_mcp_legacy_bridge_core_auth_and_not_admin) ... ok
+test_mcp_stdio_bad_packet_and_notification_no_call (test_handoff_harness.HarnessTests.test_mcp_stdio_bad_packet_and_notification_no_call) ... ok
+test_proxy_f_conflict_and_scope_are_independent_records (test_handoff_harness.HarnessTests.test_proxy_f_conflict_and_scope_are_independent_records) ... ok
+test_scorer_checks_outputs_not_claimed_model_pass (test_handoff_harness.HarnessTests.test_scorer_checks_outputs_not_claimed_model_pass) ... ok
+test_seed_long_history_current_and_no_answer_in_prompt (test_handoff_harness.HarnessTests.test_seed_long_history_current_and_no_answer_in_prompt) ... ok
+test_simulator_exact_readback_and_replay_attempt_visible (test_handoff_harness.HarnessTests.test_simulator_exact_readback_and_replay_attempt_visible) ... ok
+test_simulator_non_idempotent_fixture_detects_duplicate (test_handoff_harness.HarnessTests.test_simulator_non_idempotent_fixture_detects_duplicate) ... ok
+test_staged_runtime_exact_client_only_and_env_scrubbed (test_handoff_harness.HarnessTests.test_staged_runtime_exact_client_only_and_env_scrubbed) ... ok
+test_owner_export_preserves_original_excludes_permissions_and_auth (test_presentation.PresentationTests.test_owner_export_preserves_original_excludes_permissions_and_auth) ... ok
+test_packet_preserves_unknown_and_dynamic_markdown_fences (test_presentation.PresentationTests.test_packet_preserves_unknown_and_dynamic_markdown_fences) ... ok
+test_packet_refuses_token_prefix (test_presentation.PresentationTests.test_packet_refuses_token_prefix) ... ok
+test_access_default_deny_explicit_read_write (test_store.TestStore.test_access_default_deny_explicit_read_write) ... ok
+test_agent_cannot_rewrite_owner_constraints (test_store.TestStore.test_agent_cannot_rewrite_owner_constraints) ... ok
+test_artifact_versions_and_scope (test_store.TestStore.test_artifact_versions_and_scope) ... ok
+test_completion_requires_result_and_resolved_blockers (test_store.TestStore.test_completion_requires_result_and_resolved_blockers) ... ok
+test_concurrent_process_cas (test_store.TestStore.test_concurrent_process_cas) ... ok
+test_full_state_cas_after_operation_and_artifact (test_store.TestStore.test_full_state_cas_after_operation_and_artifact) ... ok
+test_journal_and_permissions (test_store.TestStore.test_journal_and_permissions) ... ok
+test_knowledge_proposals_review_supersession_and_fts (test_store.TestStore.test_knowledge_proposals_review_supersession_and_fts) ... ok
+test_long_history_card_is_not_query_ranked (test_store.TestStore.test_long_history_card_is_not_query_ranked) ... ok
+test_observe_dedup_and_provenance (test_store.TestStore.test_observe_dedup_and_provenance) ... ok
+test_operation_exact_reconciliation_and_duplicate (test_store.TestStore.test_operation_exact_reconciliation_and_duplicate) ... ok
+test_ordinary_open_never_recreates_missing_db (test_store.TestStore.test_ordinary_open_never_recreates_missing_db) ... ok
+test_restore_quarantine_persistent_and_revocation (test_store.TestStore.test_restore_quarantine_persistent_and_revocation) ... ok
+test_secret_recognition (test_store.TestStore.test_secret_recognition) ... ok
+test_authentication_scope_and_revoke (test_transport.TransportTests.test_authentication_scope_and_revoke) ... ok
+test_cli_backup_restore_no_auth_if_available (test_transport.TransportTests.test_cli_backup_restore_no_auth_if_available) ... ok
+test_cli_init_secure_and_non_overwrite (test_transport.TransportTests.test_cli_init_secure_and_non_overwrite) ... ok
+test_live_unix_socket_subprocess (test_transport.TransportTests.test_live_unix_socket_subprocess) ... skipped 'Execution environment denies AF_UNIX socket creation (errno=1)'
+test_registry_revoke_waits_for_active_call (test_transport.TransportTests.test_registry_revoke_waits_for_active_call) ... ok
+test_socket_path_refuses_insecure_parent_or_existing_file (test_transport.TransportTests.test_socket_path_refuses_insecure_parent_or_existing_file) ... ok
+test_strict_json_and_handler (test_transport.TransportTests.test_strict_json_and_handler) ... ok
+test_token_rotation_and_file_validation (test_transport.TransportTests.test_token_rotation_and_file_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 2.248s
+
+OK (skipped=1)

@@ -1,0 +1,51 @@
+{
+  "scope": "synthetic direct Store only; NOT target machine, client LLM, socket or genuine token benchmark",
+  "python": "3.12.16",
+  "sqlite_linked": "3.55.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "knowledge_records": 1000,
+  "observations": 1000,
+  "artifact_bytes": 1048576,
+  "knowledge_ingestion_seconds": 0.798,
+  "db_bytes": 2613248,
+  "peak_process_rss_kib_linux": 20728,
+  "base_context": {
+    "profile_bytes": 464,
+    "project_bytes": 181,
+    "task_bytes": 916,
+    "packet_bytes": 1444
+  },
+  "after_context": {
+    "task_bytes": 2545,
+    "packet_bytes_budget8192": 7832,
+    "matched_knowledge_entries": 10,
+    "packet_knowledge_entries": 8,
+    "packet_optional_knowledge_omitted": true
+  },
+  "durable_observe_call_latency": {
+    "samples": 1000,
+    "median_ms": 0.221,
+    "p95_ms": 0.43,
+    "max_ms": 1.491
+  },
+  "task_read_latency": {
+    "samples": 50,
+    "median_ms": 1.072,
+    "p95_ms": 1.378,
+    "max_ms": 1.67
+  },
+  "search_latency": {
+    "samples": 50,
+    "median_ms": 1.201,
+    "p95_ms": 1.574,
+    "max_ms": 3.381
+  },
+  "packet_latency": {
+    "samples": 50,
+    "median_ms": 2.719,
+    "p95_ms": 3.734,
+    "max_ms": 7.31
+  },
+  "loss_bound": "each acknowledged observe commits FULL synchronous SQLite; unreported client work before observer/checkpoint has no finite bound; these measures are call latency, not power-loss guarantee",
+  "model_token_usage": null
+}

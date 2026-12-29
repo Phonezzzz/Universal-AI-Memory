@@ -1,0 +1,5 @@
+#!/bin/sh
+# Portable launcher. No installation, network access, or global config changes.
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+PYTHONPATH="$ROOT" exec "${UAM_PYTHON:-python3}" -m uam "$@"

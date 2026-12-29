@@ -1,0 +1,25 @@
+{
+  "scope": "synthetic direct anchored scanner only, no Git, no provider, not target hardware",
+  "python": "3.12.16",
+  "sqlite_linked": "3.55.0",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "per_file_bytes": 270,
+  "results": [
+    {
+      "files": 1000,
+      "complete": true,
+      "wall_seconds": 0.046249,
+      "cpu_seconds": 0.046249,
+      "peak_process_rss_kib": 16128,
+      "bytes_scanned": 270000
+    },
+    {
+      "files": 10000,
+      "complete": true,
+      "wall_seconds": 0.541443,
+      "cpu_seconds": 0.54086,
+      "peak_process_rss_kib": 26496,
+      "bytes_scanned": 2700000
+    }
+  ]
+}

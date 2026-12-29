@@ -1,0 +1,28 @@
+# Illustrative only. NOT installed or tested as a system service.
+# Owner must provision exact service OS identity, local workspace read access,
+# and root-private state first. Replace placeholders, review OS policy, and
+# qualify on a disposable Linux host before any actual deployment.
+[Unit]
+Description=Local Project Journal for one explicitly registered workspace
+After=local-fs.target
+
+[Service]
+Type=simple
+User=uam-svc
+Group=uam-svc
+WorkingDirectory=/opt/uam-v02
+ExecStart=/usr/bin/python3 -m uam journal start --root /var/lib/uam/project-demo --interval 2
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadOnlyPaths=/approved/workspace
+ReadWritePaths=/var/lib/uam/project-demo
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX
+# If supported by the target system, deny any outbound IP traffic.
+IPAddressDeny=any
+
+[Install]
+WantedBy=multi-user.target

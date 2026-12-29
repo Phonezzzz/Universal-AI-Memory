@@ -1,0 +1,3 @@
+# Additional project opt-outs, cannot negate mandatory exclusions.
+local-notes/
+*.scratch
