@@ -62,9 +62,10 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 class SourceError(RuntimeError):
     """Stable non-sensitive diagnostic. Never carries git stderr or raw data."""
 
-    def __init__(self, code: str):
+    def __init__(self, code: str, *, screened_bytes: int = 0):
         super().__init__(code)
         self.code = code
+        self.screened_bytes = screened_bytes
 
 
 def _now() -> str:
@@ -127,6 +128,17 @@ def notice_path_allowed(path: str) -> bool:
         stripped = PurePosixPath(stripped).stem
     return (stripped != leaf and bool(stripped)
             and not _excluded(parts[1:-1] + [stripped]))
+
+
+def quarantine_path_allowed(path: str) -> bool:
+    """Safe supported text path only; quarantined notices contain no content."""
+    try:
+        parts = _safe_components(path)
+    except SourceError:
+        return False
+    return (len(parts) >= 3 and parts[0] == "projects"
+            and not _looks_secret(path) and not _excluded(parts[1:])
+            and PurePosixPath(path).suffix.lower() in _SUFFIXES)
 
 
 def _blob_digest(raw: bytes, oid: str) -> str:
@@ -485,7 +497,7 @@ class GitSource:
         if any(ord(ch) < 32 and ch not in "\r\n\t" for ch in text) or "\x7f" in text:
             raise SourceError("invalid_document_encoding")
         if _looks_secret(text):
-            raise SourceError("credential_like_content")
+            raise SourceError("credential_like_content", screened_bytes=size)
         return text, size
 
     def _metadata(self, commit: str, path: str) -> tuple[str, str]:
@@ -537,7 +549,17 @@ class GitSource:
                         if notice_path_allowed(path):
                             snapshot["notices"].append({"code": "UNSUPPORTED_FORMAT", "project": project, "path": path, "blob": oid})
                         continue
-                    text, size = self._read_blob(oid)
+                    try:
+                        text, size = self._read_blob(oid)
+                    except SourceError as exc:
+                        if exc.code != "credential_like_content" or not quarantine_path_allowed(path):
+                            raise
+                        byte_count += exc.screened_bytes
+                        if byte_count > MAX_SNAPSHOT_BYTES:
+                            raise SourceError("snapshot_byte_limit") from None
+                        snapshot["notices"].append({"code": "QUARANTINED_CONTENT", "project": project,
+                                                    "path": path, "blob": oid})
+                        continue
                     byte_count += size
                     if byte_count > MAX_SNAPSHOT_BYTES:
                         raise SourceError("snapshot_byte_limit")
@@ -551,9 +573,15 @@ class GitSource:
                         if key in extracted:
                             document["extraction"] = extracted[key]
                         elif catalog.needs_extraction(project, oid):
-                            from uam.workspace_extract import extract
+                            from uam.workspace_extract import ExtractionError, extract
                             try:
                                 value = extract(text, path=path)
+                            except ExtractionError as exc:
+                                if exc.code == "secret_like_source" and quarantine_path_allowed(path):
+                                    snapshot["notices"].append({"code": "QUARANTINED_CONTENT", "project": project,
+                                                                "path": path, "blob": oid})
+                                    continue
+                                raise SourceError("deterministic_extraction_failed") from exc
                             except Exception as exc:
                                 raise SourceError("deterministic_extraction_failed") from exc
                             if not isinstance(value, dict):

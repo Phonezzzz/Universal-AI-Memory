@@ -87,21 +87,23 @@ def build_projection(catalog, *, project: str, repo: str, max_documents: int = 1
     search_truncated = start.get("search_truncated_documents", 0)
     enrichment_complete = pending == failed == skipped == 0
     unsupported = start.get("unsupported_documents", 0)
+    quarantined = start.get("quarantined_documents", 0)
+    unprocessed = start.get("unprocessed_documents", unsupported + quarantined)
     unsupported_sources = []
     notices = start.get("notices", [])
-    if type(unsupported) is not int or unsupported < 0 or not isinstance(notices, list) or len(notices)>64 or len(notices)>unsupported:
+    if any(type(n) is not int or n < 0 for n in (unsupported, quarantined, unprocessed)) or unprocessed != unsupported + quarantined or not isinstance(notices, list) or len(notices)>64 or len(notices)>unprocessed:
         raise ProjectionError("INVALID_CATALOG_NOTICE")
     for notice in notices:
         path, blob, src = notice.get("path"), notice.get("blob"), notice.get("commit")
-        if (notice.get("project") != project or notice.get("code") != "UNSUPPORTED_FORMAT"
+        if (notice.get("project") != project or notice.get("code") not in {"UNSUPPORTED_FORMAT","QUARANTINED_CONTENT"}
                 or not isinstance(path, str) or not safe_relative(path) or not path.startswith("projects/")
                 or not isinstance(blob, str) or not SHA.fullmatch(blob)
                 or src != commit):
             raise ProjectionError("INVALID_CATALOG_NOTICE")
         unsupported_sources.append({"path":path,"blob":blob,"commit":src,
             "source_url":f"https://github.com/{repo}/blob/{src}/{quote(path,safe='/')}",
-            "reason":"UNSUPPORTED_FORMAT"})
-    unsupported_truncated = start.get("notices_truncated") is True or len(unsupported_sources)<unsupported
+            "reason":notice["code"]})
+    unsupported_truncated = start.get("notices_truncated") is True or len(unsupported_sources)<unprocessed
     return {
         "schema_version":1,
         "scope":project,
@@ -110,7 +112,7 @@ def build_projection(catalog, *, project: str, repo: str, max_documents: int = 1
         "observed_at":start.get("observed_at"),
         "source_scan_complete":source_complete,
         "enrichment_complete":enrichment_complete,
-        "complete":source_complete and enrichment_complete and not truncated and not partial_extracts and not search_truncated and not unsupported,
+        "complete":source_complete and enrichment_complete and not truncated and not partial_extracts and not search_truncated and not unprocessed,
         "truncated":truncated,
         "pending_jobs":pending,
         "failed_jobs":failed,
@@ -118,6 +120,8 @@ def build_projection(catalog, *, project: str, repo: str, max_documents: int = 1
         "search_truncated_documents":search_truncated,
         "extraction_partial_documents":partial_extracts,
         "unsupported_documents":unsupported,
+        "quarantined_documents":quarantined,
+        "unprocessed_documents":unprocessed,
         "unsupported_sources_truncated":unsupported_truncated,
         "unsupported_sources":unsupported_sources,
         "authority":"untrusted_repository_material",

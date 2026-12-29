@@ -8,7 +8,7 @@ What is implemented: curated memory, scoped access and proposals/review; version
 
 ## Shared workspace catalog (new engineering batch)
 
-Derived catalog v2, bounded Git poll and literal extraction, optional local Ollama, scoped local NDJSON/MCP Unix broker, independent backup/restore and optional same-audience generated GitHub branch. Unsupported archives/PDF appear as explicit unprocessed source locators, not silently indexed; no archive content processed. See [operations](WORKSPACE-OPERATIONS.md). Catalog is not the authoritative decision store. Real host/service/agent qualification and per-client scope must be reported separately.
+Derived catalog v3, bounded Git poll and literal extraction, optional local Ollama, scoped local NDJSON/MCP Unix broker, independent backup/restore and optional same-audience generated GitHub branch. Unsupported archives/PDF and recognizable credential-like documents appear as explicit unprocessed source locators, without indexing their contents; safe documents continue. A quarantined replacement retires the previous safe revision from current discovery; no automatic authority or bypass. No archive content processed. See [operations](WORKSPACE-OPERATIONS.md). Catalog is not the authoritative decision store. Real host/service/agent qualification and per-client scope must be reported separately.
 
 ## Evidence chronology
 

@@ -65,6 +65,15 @@ class ProjectionTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(p.stat().st_mode),0o640)
             p.unlink(); p.symlink_to(Path(d)/'foreign')
             with self.assertRaises(ProjectionError):write_projection(p,v)
+    def test_quarantined_source_is_metadata_only(self):
+        class Quarantine(Catalog):
+            def status(self, project):
+                return {**super().status(project),'unsupported_documents':0,'quarantined_documents':1,'unprocessed_documents':1,'notices':[{'project':project,'path':'projects/SlavikAI/suspect.md','blob':BLOB,'commit':COMMIT,'code':'QUARANTINED_CONTENT'}]}
+        v=build_projection(Quarantine(),project='slavikai',repo='Phonezzzz/Agent-Workspace')
+        self.assertEqual(v['quarantined_documents'],1)
+        self.assertEqual(v['unprocessed_documents'],1)
+        self.assertEqual(v['unsupported_sources'][0]['reason'],'QUARANTINED_CONTENT')
+        self.assertFalse(v['complete'])
     def test_repo_mismatch_rejected(self):
         with self.assertRaises(ProjectionError):
             build_projection(Catalog(),project="slavikai",repo="Other/Repo")

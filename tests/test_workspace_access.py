@@ -217,6 +217,23 @@ class WorkspaceAccessTests(unittest.TestCase):
             self.catalog.status=lambda project:{**old(project),**fields,**changes}
             self.code(self.call("workspace/status",project="alpha"),"CATALOG_INTEGRITY")
 
+    def test_quarantined_notice_contains_only_scoped_locator_and_count(self):
+        old=self.catalog.status
+        notice={"code":"QUARANTINED_CONTENT","project":"alpha","path":"projects/alpha/report.md",
+                "blob":BLOB,"commit":COMMIT}
+        fields={"unsupported_documents":0,"quarantined_documents":1,"unprocessed_documents":1,"notices":[notice],
+                "notices_truncated":False,"projection_partial":True}
+        self.catalog.status=lambda project:{**old(project),**fields}
+        result=self.call("workspace/status",project="alpha")
+        self.assertTrue(result["ok"],result)
+        self.assertEqual(result["result"]["notices"],[notice])
+        self.assertEqual(result["result"]["quarantined_documents"],1)
+        for changes in ({"quarantined_documents":True},{"quarantined_documents":2},
+                        {"quarantined_documents":0},{"unprocessed_documents":2},{"notices":[{**notice,"excerpt":"do not disclose"}]},
+                        {"notices":[{**notice,"project":"beta"}]}):
+            self.catalog.status=lambda project:{**old(project),**fields,**changes}
+            self.code(self.call("workspace/status",project="alpha"),"CATALOG_INTEGRITY")
+
     def test_job_status_preserves_terminal_counts_without_foreign_errors(self):
         old=self.catalog.status
         self.catalog.status=lambda project:{**old(project),"skipped_jobs":2,

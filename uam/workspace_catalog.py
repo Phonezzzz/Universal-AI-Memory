@@ -23,7 +23,7 @@ from journal.privacy import safe_relative
 from .workspace_extract import extract, model_claim_grounded, workspace_secret_like
 from .store import SECRET_RE, StoreError, dumps, fail, ident
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_DOCUMENT_BYTES = 2 * 1024 * 1024
 MAX_SNAPSHOT_BYTES = 64 * 1024 * 1024
 MAX_DOCUMENTS = 2000
@@ -72,7 +72,7 @@ CREATE INDEX revision_history ON revisions(project,path,commit_id);
 CREATE INDEX revision_scope ON revisions(project,retired_commit,path);
 CREATE TABLE notices(
  path TEXT PRIMARY KEY,project TEXT NOT NULL,blob TEXT NOT NULL,
- commit_id TEXT NOT NULL,code TEXT NOT NULL CHECK(code='UNSUPPORTED_FORMAT'),
+ commit_id TEXT NOT NULL,code TEXT NOT NULL CHECK(code IN ('UNSUPPORTED_FORMAT','QUARANTINED_CONTENT')),
  FOREIGN KEY(commit_id) REFERENCES snapshots(commit_id));
 CREATE INDEX notices_scope ON notices(project,path);
 CREATE TABLE jobs(
@@ -82,7 +82,7 @@ CREATE TABLE jobs(
  token TEXT,lease_until REAL,claim_path TEXT,claim_commit TEXT,error TEXT,
  UNIQUE(project,blob),FOREIGN KEY(project,blob) REFERENCES content(project,blob));
 CREATE INDEX jobs_due ON jobs(state,next_at,lease_until);
-PRAGMA user_version=2;
+PRAGMA user_version=3;
 """
 
 
@@ -496,16 +496,20 @@ class Catalog:
                         content[key]=(*content[key][:5],ext)
                 # Reuse the source adapter's exclusions as defense in depth;
                 # no lookup of archive content or unapproved filenames.
-                from .workspace_source import notice_path_allowed
+                from .workspace_source import notice_path_allowed, quarantine_path_allowed
                 for item in unsupported:
                     _object(item,("code","project","path","blob"))
                     path,project=_path(item["path"]),ident(item["project"],"project")
                     blob=_oid(item["blob"],"blob")
                     parts=path.split("/")
-                    if (item["code"]!="UNSUPPORTED_FORMAT" or len(parts)<3
-                            or parts[0]!="projects" or not notice_path_allowed(path)
+                    code=item["code"]
+                    allowed=(code=="UNSUPPORTED_FORMAT" and notice_path_allowed(path)
+                             or code=="QUARANTINED_CONTENT" and quarantine_path_allowed(path))
+                    if (not allowed or len(parts)<3 or parts[0]!="projects"
                             or path in prepared or path in notices):
-                        fail("INVALID_ARGUMENT","Invalid unsupported-format notice")
+                        fail("INVALID_ARGUMENT","Invalid coverage notice")
+                    if code=="QUARANTINED_CONTENT" and (project,blob) in content:
+                        fail("SOURCE_MISMATCH","Quarantined content cannot also enter current discovery")
                     notices[path]=(project,blob,item["code"])
             except StoreError as exc:
                 errors=[{"code":exc.code}]
@@ -553,6 +557,8 @@ class Catalog:
             removed_keys = {}
             added_keys = {}
             for path in deleted:
+                if path in notices:
+                    continue
                 row=current[path]
                 removed_keys.setdefault((row["project"],row["blob"]),[]).append(path)
             for path in added:
@@ -567,7 +573,8 @@ class Catalog:
                 if path in prepared and prepared[path] == (row["project"],row["blob"],row["author"],row["date"]):
                     continue
                 replacement = path in prepared
-                reason="replaced" if replacement else "renamed" if path in renames else "deleted"
+                reason=("quarantined" if path in notices and notices[path][2]=="QUARANTINED_CONTENT"
+                        else "replaced" if replacement else "renamed" if path in renames else "deleted")
                 c.execute("UPDATE revisions SET retired_commit=?,retired_at=?,"
                           "retired_reason=?,renamed_to=? WHERE id=?",
                           (commit,stamp,reason,renames.get(path),row["id"]))
@@ -756,15 +763,20 @@ class Catalog:
                                 "AND d.terms_truncated=1",(project,)).fetchone()[0]
             job_counts={r["state"]:r["n"] for r in c.execute(
                 "SELECT state,COUNT(*) n FROM jobs WHERE project=? GROUP BY state",(project,))}
-            unsupported=c.execute("SELECT COUNT(*) FROM notices WHERE project=?",(project,)).fetchone()[0]
+            notice_counts={r["code"]:r["n"] for r in c.execute(
+                "SELECT code,COUNT(*) n FROM notices WHERE project=? GROUP BY code",(project,))}
+            unsupported=notice_counts.get("UNSUPPORTED_FORMAT",0)
+            quarantined=notice_counts.get("QUARANTINED_CONTENT",0)
+            unprocessed=unsupported+quarantined
             notices=[{"code":r["code"],"project":r["project"],"path":r["path"],
                       "blob":r["blob"],"commit":r["commit_id"]} for r in c.execute(
                           "SELECT * FROM notices WHERE project=? ORDER BY path LIMIT ?",
                           (project,MAX_STATUS_NOTICES))]
             result.update(project=project,documents=stats["active"],history_revisions=stats["n"],
                           search_truncated_documents=truncated,unsupported_documents=unsupported,
-                          notices=notices,notices_truncated=unsupported>len(notices),
-                          projection_partial=bool(not result["complete"] or unsupported or truncated),
+                          quarantined_documents=quarantined,unprocessed_documents=unprocessed,
+                          notices=notices,notices_truncated=unprocessed>len(notices),
+                          projection_partial=bool(not result["complete"] or unprocessed or truncated),
                           pending_jobs=job_counts.get("pending",0)+job_counts.get("running",0),
                           failed_jobs=job_counts.get("failed",0),completed_jobs=job_counts.get("complete",0),
                           skipped_jobs=job_counts.get("skipped",0),

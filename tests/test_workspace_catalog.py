@@ -390,6 +390,40 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(status["complete"])
         self.assertEqual(status["unsupported_documents"],65)
 
+    def test_quarantined_notice_retires_prior_safe_revision_without_raw_content(self):
+        old=doc(text="Prior safe source")
+        self.catalog.reconcile(snap(1,[old]))
+        quarantined={"code":"QUARANTINED_CONTENT","project":"a","path":old["path"],"blob":"b"*40}
+        foreign={**quarantined,"project":"b","path":"projects/b/foreign.md"}
+        unsupported={**quarantined,"code":"UNSUPPORTED_FORMAT","path":"projects/a/archive.zip"}
+        self.assertTrue(self.catalog.reconcile({**snap(2,[]),"notices":[quarantined,foreign,unsupported]})["complete"])
+        status=self.catalog.status("a")
+        self.assertTrue(status["complete"])
+        self.assertTrue(status["projection_partial"])
+        self.assertEqual(status["unsupported_documents"],1)
+        self.assertEqual(status["quarantined_documents"],1)
+        self.assertEqual(status["unprocessed_documents"],2)
+        self.assertNotIn("foreign",str(status))
+        self.assertEqual(self.catalog.list_current("a"),[])
+        self.assertEqual(self.catalog.search("a","safe"),[])
+        historical=self.catalog.source("a",old["path"],f"{1:040x}")
+        self.assertEqual(historical["retired_reason"],"quarantined")
+        self.assertEqual(historical["retired_commit"],f"{2:040x}")
+        self.assertIsNone(self.catalog.source("a",old["path"],f"{2:040x}"))
+        self.catalog.reconcile(snap(3,[doc(text="Safe replacement")]))
+        self.assertEqual(self.catalog.status("a")["quarantined_documents"],0)
+        self.assertEqual(len(self.catalog.search("a","replacement")),1)
+
+    def test_quarantined_notice_rejects_sensitive_or_non_text_path(self):
+        value={"code":"QUARANTINED_CONTENT","path":"projects/a/private/credentials.md",
+               "project":"a","blob":"a"*40}
+        self.catalog.reconcile({**snap(1,[doc()]),"notices":[value]})
+        self.assertFalse(self.catalog.status("a")["complete"])
+        self.assertNotIn("credentials",str(self.catalog.status("a")))
+        self.catalog.reconcile({**snap(2,[doc()]),"notices":[{**value,"path":"projects/a/archive.zip"}]})
+        self.assertFalse(self.catalog.status("a")["complete"])
+        self.assertFalse(self.catalog.list_current("a"))
+
     def test_page_scope_and_stale_commit(self):
         self.catalog.reconcile(snap(1,[doc("projects/a/z.md"),doc("projects/a/a.md"),doc("projects/b/a.md","b")]))
         commit = self.catalog.status("a")["commit"]

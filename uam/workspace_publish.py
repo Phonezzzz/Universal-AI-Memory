@@ -49,7 +49,7 @@ PROJECTION_BOOLS = ("complete", "truncated", "source_scan_complete", "enrichment
                     "unsupported_sources_truncated")
 PROJECTION_COUNTS = ("pending_jobs", "failed_jobs", "skipped_jobs",
                      "search_truncated_documents", "extraction_partial_documents",
-                     "unsupported_documents")
+                     "unsupported_documents", "quarantined_documents", "unprocessed_documents")
 PROJECTION_FIELDS = frozenset(("schema_version", "scope", "source_repo", "source_commit",
                                "observed_at", "authority", "warning", "documents",
                                "unsupported_sources",
@@ -519,13 +519,16 @@ class Publisher:
             partial += doc["extraction_status"] != "complete"
         unsupported = view["unsupported_sources"]
         if (not isinstance(unsupported, list) or len(unsupported) > 64
-                or len(unsupported) > view["unsupported_documents"]
-                or (len(unsupported) < view["unsupported_documents"]
+                or view["unprocessed_documents"] != (view["unsupported_documents"] +
+                                                       view["quarantined_documents"])
+                or len(unsupported) > view["unprocessed_documents"]
+                or (len(unsupported) < view["unprocessed_documents"]
                     and not view["unsupported_sources_truncated"])):
             raise PublishError("invalid_projection_coverage")
+        shown_quarantined = 0
         for item in unsupported:
             if (not isinstance(item, dict) or set(item) != UNSUPPORTED_FIELDS
-                    or item.get("reason") != "UNSUPPORTED_FORMAT"):
+                    or item.get("reason") not in ("UNSUPPORTED_FORMAT", "QUARANTINED_CONTENT")):
                 raise PublishError("invalid_projection_document")
             path = item.get("path")
             if (not isinstance(path, str) or not safe_relative(path)
@@ -538,6 +541,12 @@ class Publisher:
                     or item["source_url"] != f"https://github.com/{self.repo}/blob/{item['commit']}/{quote(path, safe='/')}"):
                 raise PublishError("invalid_projection_document")
             paths.add(path)
+            shown_quarantined += item["reason"] == "QUARANTINED_CONTENT"
+        # Both subcounts must be consistent even when the pointer listing is
+        # truncated. Hidden omitted pointers cannot reduce either total.
+        if (shown_quarantined > view["quarantined_documents"]
+                or len(unsupported) - shown_quarantined > view["unsupported_documents"]):
+            raise PublishError("invalid_projection_coverage")
         if partial != view["extraction_partial_documents"]:
             raise PublishError("invalid_projection_coverage")
         return view
@@ -562,7 +571,7 @@ class Publisher:
                                             "extraction_partial_documents")))
         complete = (view["complete"] and scan_complete and enrichment_complete
                     and not view["truncated"] and not view["search_truncated_documents"]
-                    and not view["unsupported_documents"] and not view["unsupported_sources_truncated"])
+                    and not view["unprocessed_documents"] and not view["unsupported_sources_truncated"])
         # Complete here means coverage at EXACT source_commit only. Reader
         # must compare live source ref and refuse stale/partial as current truth.
         return {**view, "publication_kind": PUBLISH_KIND,

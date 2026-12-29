@@ -371,15 +371,69 @@ class GitFixture(unittest.TestCase):
         self.write("projects/demo/technical.md", "max_tokens=3000; password: SYNTHETIC_PASSWORD_VALUE\n")
         self.commit()
         snapshot = self.source().snapshot()
-        self.assertIn("credential_like_content", {e["code"] for e in snapshot["errors"]})
+        self.assertFalse(snapshot["errors"])
+        self.assertEqual([n["code"] for n in snapshot["notices"]], ["QUARANTINED_CONTENT"])
         self.assertNotIn("SYNTHETIC_PASSWORD_VALUE", json.dumps(snapshot))
 
     def test_credential_like_content_not_indexed(self):
         self.write("projects/demo/injected.md", "-----BEGIN PRIVATE KEY-----\nSYNTHETIC\n")
         self.commit()
         s = self.source().snapshot()
-        self.assertIn("credential_like_content", {e["code"] for e in s["errors"]})
+        self.assertFalse(s["errors"])
+        self.assertEqual([n["code"] for n in s["notices"]], ["QUARANTINED_CONTENT"])
         self.assertNotIn("SYNTHETIC", json.dumps(s))
+
+    def test_quarantined_blob_mixed_with_safe_docs_is_never_extracted(self):
+        bad = "-----BEGIN PRIVATE KEY-----\nSYNTHETIC PRIVATE VALUE\n"
+        self.write("projects/demo/research.md", bad)
+        self.write("projects/demo/research-copy.md", bad)
+        self.write("projects/demo/safe.md", "Safe source report")
+        commit = self.commit()
+        bad_oid = self.git("rev-parse", commit + ":projects/demo/research.md")
+        class Cache:
+            def needs_extraction(self, project, blob):
+                return True
+        def extraction(text, *, path):
+            self.assertNotIn("SYNTHETIC PRIVATE VALUE", text)
+            return {"title": path}
+        src = self.source()
+        with patch("uam.workspace_extract.extract", side_effect=extraction) as call:
+            snap = src.snapshot(catalog=Cache())
+        self.assertEqual(call.call_count, 2)
+        self.assertFalse(snap["errors"])
+        self.assertEqual(len(snap["documents"]), 2)
+        self.assertEqual(snap["notices"], [
+            {"code": "QUARANTINED_CONTENT", "project": "demo-scope",
+             "path": path, "blob": bad_oid}
+            for path in ["projects/demo/research-copy.md", "projects/demo/research.md"]])
+        self.assertNotIn("SYNTHETIC PRIVATE VALUE", json.dumps(snap))
+        with self.assertRaises(ws.SourceError):
+            src.read_job({"repo":snap["repo"], "commit":commit, "project":"demo-scope",
+                          "path":"projects/demo/research.md", "blob":bad_oid})
+
+    def test_extractor_secret_guard_is_quarantine_not_general_error(self):
+        from uam.workspace_extract import ExtractionError
+        self.write("projects/demo/research.md", "# Synthetic source")
+        self.commit()
+        class Cache:
+            def needs_extraction(self, project, blob):
+                return True
+        def extraction(text, *, path):
+            if path.endswith("research.md"):
+                raise ExtractionError("secret_like_source")
+            return {"title": path}
+        with patch("uam.workspace_extract.extract", side_effect=extraction):
+            snap = self.source().snapshot(catalog=Cache())
+        self.assertFalse(snap["errors"])
+        self.assertEqual(len(snap["documents"]), 1)
+        self.assertEqual(snap["notices"][0]["code"], "QUARANTINED_CONTENT")
+
+    def test_quarantined_bytes_count_towards_snapshot_budget(self):
+        self.write("projects/demo/a.md", "password: SYNTHETIC_VALUE\n" + "x" * 100)
+        self.commit()
+        with patch.object(ws, "MAX_SNAPSHOT_BYTES", 100):
+            s = self.source().snapshot()
+        self.assertIn("snapshot_byte_limit", {e["code"] for e in s["errors"]})
 
     def test_same_project_blob_reuses_deterministic_extraction_once(self):
         self.write("projects/demo/copy.md", "# Synthetic report\nclaimed author: Another author\n")

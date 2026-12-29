@@ -394,8 +394,8 @@ class PublishTests(unittest.TestCase):
         item = {"path":source_path, "blob":"c"*40, "commit":self.source,
                 "source_url":f"https://github.com/{REPO}/blob/{self.source}/{source_path}",
                 "reason":"UNSUPPORTED_FORMAT"}
-        view.update(unsupported_documents=1, unsupported_sources=[item],
-                    unsupported_sources_truncated=False)
+        view.update(unsupported_documents=1, quarantined_documents=0, unprocessed_documents=1,
+                    unsupported_sources=[item], unsupported_sources_truncated=False)
         path.write_text(json.dumps(view))
         self.publisher().publish_file(path, source_uid=os.geteuid(),
                                       source_project_path="projects/SlavikAI")
@@ -410,6 +410,50 @@ class PublishTests(unittest.TestCase):
                 self.publisher().publish_file(path, source_uid=os.geteuid(),
                                               source_project_path="projects/SlavikAI")
             self.assertEqual(self.index_commit(), old)
+
+    def test_quarantined_notice_is_pointer_only_and_count_checked(self):
+        path, view = self._handoff()
+        def notice(name, reason):
+            source_path = "projects/SlavikAI/reports/" + name
+            return {"path":source_path, "blob":"c"*40, "commit":self.source,
+                    "source_url":f"https://github.com/{REPO}/blob/{self.source}/{source_path}",
+                    "reason":reason}
+        quarantined = notice("report.md", "QUARANTINED_CONTENT")
+        unsupported = notice("report.tar.gz", "UNSUPPORTED_FORMAT")
+        view.update(unsupported_documents=1, quarantined_documents=1, unprocessed_documents=2,
+                    unsupported_sources=[quarantined, unsupported],
+                    unsupported_sources_truncated=False)
+        path.write_text(json.dumps(view))
+        self.publisher().publish_file(path, source_uid=os.geteuid(),
+                                      source_project_path="projects/SlavikAI")
+        published = self.index()
+        self.assertEqual(published["quarantined_documents"], 1)
+        self.assertEqual(published["unsupported_sources"], [quarantined, unsupported])
+        self.assertFalse(published["complete_at_source_commit"])
+        original = self.index_commit()
+        for change in (
+                {"quarantined_documents":0}, {"quarantined_documents":2},
+                {"quarantined_documents":3}, {"quarantined_documents":True},
+                {"unsupported_documents":0}, {"unprocessed_documents":3},
+                {"unsupported_documents":2,"quarantined_documents":0},
+                {"unsupported_sources":[{**quarantined,"content":"DO_NOT_EXPORT"}, unsupported]},
+                {"unsupported_sources":[{**quarantined,"reason":"OWNER_ACCEPTED"}, unsupported]},
+                {"unsupported_sources":[{**quarantined,"path":"projects/Other/report.md"}, unsupported]},
+                {"unsupported_sources":[{**quarantined,"source_url":"https://attacker.invalid/"}, unsupported]},
+                {"unsupported_sources":[quarantined], "unsupported_sources_truncated":False}):
+            with self.subTest(change=change):
+                path.write_text(json.dumps({**view, **change}))
+                with self.assertRaises(PublishError):
+                    self.publisher().publish_file(path, source_uid=os.geteuid(),
+                                                  source_project_path="projects/SlavikAI")
+                self.assertEqual(self.index_commit(), original)
+        view.update(unsupported_documents=1, quarantined_documents=3, unprocessed_documents=4,
+                    unsupported_sources_truncated=True)
+        path.write_text(json.dumps(view))
+        self.publisher().publish_file(path, source_uid=os.geteuid(),
+                                      source_project_path="projects/SlavikAI")
+        self.assertEqual(self.index()["quarantined_documents"],3)
+        self.assertFalse(self.index()["complete"])
 
     def test_projection_file_rejects_corruption_mode_symlink_uid(self):
         path, _ = self._handoff()

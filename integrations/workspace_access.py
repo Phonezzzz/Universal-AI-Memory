@@ -65,7 +65,7 @@ ROW_KEYS = frozenset({
 STATUS_KEYS = frozenset({
     "project", "repo", "commit", "observed_at", "complete", "attempted_commit",
     "attempted_at", "errors", "documents", "history_revisions", "pending_jobs",
-    "failed_jobs", "completed_jobs", "skipped_jobs", "job_errors", "search_truncated_documents", "unsupported_documents", "notices",
+    "failed_jobs", "completed_jobs", "skipped_jobs", "job_errors", "search_truncated_documents", "unsupported_documents", "quarantined_documents", "unprocessed_documents", "notices",
     "notices_truncated", "projection_partial", "non_authoritative",
 })
 
@@ -182,7 +182,7 @@ def _catalog_status(value: Any, project: str) -> dict:
             raise CatalogIntegrityError
         scoped_errors.append({k: item[k] for k in ("code", "project", "path") if k in item})
     for key in ("documents", "history_revisions", "pending_jobs", "failed_jobs",
-                "completed_jobs", "skipped_jobs", "search_truncated_documents", "unsupported_documents"):
+                "completed_jobs", "skipped_jobs", "search_truncated_documents", "unsupported_documents", "quarantined_documents", "unprocessed_documents"):
         if key in out and (type(out[key]) is not int or not 0 <= out[key] < 2**63):
             raise CatalogIntegrityError
     job_errors = value.get("job_errors", [])
@@ -196,29 +196,48 @@ def _catalog_status(value: Any, project: str) -> dict:
     if "job_errors" in value:
         out["job_errors"] = job_errors
     notice_fields = {"unsupported_documents", "notices", "notices_truncated", "projection_partial"}
-    if notice_fields & out.keys():
-        if (not notice_fields <= out.keys()
+    if (notice_fields | {"quarantined_documents","unprocessed_documents"}) & out.keys():
+        # Current catalog reports separate unsupported/quarantined counts
+        # and their explicit sum. Older fixtures without either new field
+        # describe unsupported-format omissions only.
+        if not notice_fields <= out.keys():
+            raise CatalogIntegrityError
+        quarantine_count = out.get("quarantined_documents",0)
+        if "unprocessed_documents" in out or "quarantined_documents" in out:
+            if not {"unprocessed_documents","quarantined_documents"} <= out.keys():
+                raise CatalogIntegrityError
+            total = out["unprocessed_documents"]
+            unsupported_count = out["unsupported_documents"]
+            if "quarantined_documents" not in out or total != unsupported_count + quarantine_count:
+                raise CatalogIntegrityError
+        else:
+            total = out["unsupported_documents"]
+            unsupported_count = total
+        if (unsupported_count < 0 or quarantine_count > total
                 or type(out["notices_truncated"]) is not bool
                 or type(out["projection_partial"]) is not bool
                 or not isinstance(out["notices"], list) or len(out["notices"]) > 64
-                or len(out["notices"]) > out["unsupported_documents"]
-                or out["notices_truncated"] != (len(out["notices"]) < out["unsupported_documents"])
+                or len(out["notices"]) > total
+                or out["notices_truncated"] != (len(out["notices"]) < total)
                 or out["projection_partial"] != (not out["complete"]
-                    or out["unsupported_documents"] > 0 or out.get("search_truncated_documents",0) > 0)):
+                    or total > 0 or out.get("search_truncated_documents",0) > 0)):
             raise CatalogIntegrityError
         notices = []
         for notice in out["notices"]:
             if (not isinstance(notice,dict) or set(notice) != {"code","project","path","blob","commit"}
-                    or notice["code"] != "UNSUPPORTED_FORMAT" or notice["project"] != project
+                    or notice["code"] not in ("UNSUPPORTED_FORMAT","QUARANTINED_CONTENT") or notice["project"] != project
                     or notice["commit"] != out.get("commit")):
                 raise CatalogIntegrityError
             try:
-                notices.append({"code":"UNSUPPORTED_FORMAT","project":project,
+                notices.append({"code":notice["code"],"project":project,
                                 "path":_source_path(notice["path"]),
                                 "commit":_oid(notice["commit"],"commit"),
                                 "blob":_oid(notice["blob"],"blob")})
             except StoreError as exc:
                 raise CatalogIntegrityError from exc
+        shown_quarantine = sum(n["code"] == "QUARANTINED_CONTENT" for n in notices)
+        if shown_quarantine > quarantine_count or len(notices) - shown_quarantine > unsupported_count:
+            raise CatalogIntegrityError
         out["notices"] = notices
     out["errors"] = scoped_errors
     out["non_authoritative"] = True
