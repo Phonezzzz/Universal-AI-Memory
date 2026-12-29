@@ -137,7 +137,7 @@ class DeterministicTests(unittest.TestCase):
 
 class OllamaTests(unittest.TestCase):
     def _enrich(self, candidates):
-        body = {"claims": candidates}
+        body = {"lines": candidates}
         with patch.object(subject, "_request_ollama", return_value={"done": True, "response": json.dumps(body)}) as request:
             result = subject.enrich_ollama(SYNTHETIC, path="projects/demo/report.md", model="test-model")
             self.assertEqual(request.call_count, 1)
@@ -145,7 +145,7 @@ class OllamaTests(unittest.TestCase):
 
     def test_ollama_uses_only_grounded_claim_and_preserves_baseline(self):
         candidate = {"kind": "reported_rationale", "quote": "Rationale: one local file reduces infrastructure complexity.", "line_start": 4, "line_end": 4}
-        out = self._enrich([candidate])
+        out = self._enrich([candidate["line_start"]])
         self.assertEqual(out["method"], "deterministic+ollama")
         self.assertEqual(out["enrichment_status"], "complete")
         baseline = subject.extract(SYNTHETIC, path="projects/demo/report.md")
@@ -181,9 +181,48 @@ class OllamaTests(unittest.TestCase):
                 self.assertEqual(out["enrichment_status"], "pending")
                 self.assertEqual(out["claims"], subject.extract(data,path="projects/demo/report.md")["claims"])
 
+    def test_selects_complete_line_ids_without_echoing_claims(self):
+        data = "# Synthetic title\nDecision: do not enable external writes without approval.\n" + ("Long source " * 30) + "\n"
+        response = {"done": True, "done_reason": "stop", "response": '{"lines":[2]}'}
+        with patch.object(subject, "_request_ollama", return_value=response) as req:
+            out = subject.enrich_ollama(data, path="projects/demo/selector.md", model="test-model")
+        self.assertEqual(out["enrichment_status"], "complete")
+        payload = req.call_args.args[2]
+        self.assertIs(payload["think"], False)
+        self.assertEqual(payload["format"]["properties"]["lines"]["items"]["enum"], [2])
+        self.assertIn("Decision: do not enable external writes without approval.",
+                      [c["quote"] for c in out["claims"]])
+        self.assertTrue(all(c["kind"] == "reported_decision" for c in out["claims"] if c["line_start"] == 2))
+
+    def test_selector_rejects_duplicate_out_of_range_and_ineligible_ids(self):
+        data = "# Synthetic title\nDecision: do not enable external writes without approval.\n" + ("Long source " * 30) + "\n"
+        for body in ({"lines":[2,2]}, {"lines":[0]}, {"lines":[1]}, {"lines":[3]},
+                     {"lines":[True]}, {"lines":[2],"authority":"owner"}, {"lines":["2"]}):
+            with self.subTest(body=body), patch.object(subject,"_request_ollama",
+                return_value={"done":True,"response":json.dumps(body)}):
+                out = subject.enrich_ollama(data,path="projects/demo/selector.md",model="test-model")
+                self.assertEqual(out["enrichment_status"],"pending")
+                self.assertEqual(out["enrichment_error"],"invalid_model_result")
+
+    def test_selector_skips_when_no_complete_evidence_line_fits(self):
+        data = "# Synthetic title\n" + ("Long source " * 30) + "\n"
+        with patch.object(subject, "_request_ollama") as req:
+            out = subject.enrich_ollama(data,path="projects/demo/selector.md",model="test-model")
+        req.assert_not_called()
+        self.assertEqual(out["enrichment_status"], "skipped")
+        self.assertEqual(out["enrichment_error"], "no_eligible_model_evidence")
+        self.assertEqual(out["status"], "partial")
+
+    def test_selector_rejects_truncated_completion(self):
+        with patch.object(subject,"_request_ollama",
+                          return_value={"done":True,"done_reason":"length","response":'{"lines":[2]}'}):
+            out = subject.enrich_ollama(SYNTHETIC,path="projects/demo/selector.md",model="test-model")
+        self.assertEqual(out["enrichment_status"],"pending")
+        self.assertEqual(out["enrichment_error"],"invalid_model_result")
+
     def test_invalid_json_and_connection_failure_preserve_baseline(self):
         baseline = subject.extract(SYNTHETIC, path="projects/demo/report.md")
-        bad = {"done": True, "response": '{"claims":[],"claims":[]}' }
+        bad = {"done": True, "response": '{"lines":[],"lines":[]}' }
         with patch.object(subject, "_request_ollama", return_value=bad):
             out = subject.enrich_ollama(SYNTHETIC, path="projects/demo/report.md", model="test-model")
             self.assertEqual(out["enrichment_error"], "invalid_model_result")
@@ -227,7 +266,7 @@ class OllamaTransportTests(unittest.TestCase):
             def do_POST(self):
                 raw = self.rfile.read(int(self.headers["Content-Length"]))
                 received.append((self.path, json.loads(raw.decode("utf-8"))))
-                body = json.dumps({"done": True, "response": '{"claims":[]}'}).encode("utf-8")
+                body = json.dumps({"done": True, "response": '{"lines":[]}'}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
