@@ -214,5 +214,45 @@ class OllamaTests(unittest.TestCase):
         mocked.assert_not_called()
 
 
+class OllamaTransportTests(unittest.TestCase):
+    def test_unicode_prompt_reaches_loopback_as_utf8(self):
+        import http.server
+        import threading
+        import errno
+
+        received = []
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers["Content-Length"]))
+                received.append((self.path, json.loads(raw.decode("utf-8"))))
+                body = json.dumps({"done": True, "response": '{"claims":[]}'}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        try:
+            server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        except OSError as exc:
+            if exc.errno in (errno.EPERM, errno.EACCES):
+                self.skipTest("loopback TCP blocked by execution environment")
+            raise
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            value = subject.enrich_ollama(SYNTHETIC, path="projects/demo/report.md",
+                                         model="test-model", base_url=f"http://127.0.0.1:{server.server_port}")
+            self.assertEqual(value["enrichment_status"], "complete")
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0][0], "/api/generate")
+            rows = json.loads(received[0][1]["prompt"])["source_rows"]
+            self.assertTrue(any("не использовать Redis" in row["text"] for row in rows))
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join(timeout=3)
+
+
 if __name__ == "__main__":
     unittest.main()

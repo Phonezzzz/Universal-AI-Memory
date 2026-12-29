@@ -465,7 +465,7 @@ def _request_ollama(host: str, port: int, payload: dict, timeout: float) -> dict
     # environment proxies and does not follow redirects. No pull or other API.
     connection = http.client.HTTPConnection(host, port=port, timeout=timeout)
     try:
-        connection.request("POST", "/api/generate", body=json.dumps(payload, ensure_ascii=False),
+        connection.request("POST", "/api/generate", body=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                            headers={"Content-Type": "application/json", "Accept": "application/json"})
         response = connection.getresponse()
         if response.status != 200:
