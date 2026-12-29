@@ -1,0 +1,9 @@
+[Unit]
+Description=UAM retryable local model enrichment queue
+[Timer]
+OnBootSec=25s
+OnUnitInactiveSec=20s
+Unit=uam-workspace-enrich.service
+AccuracySec=5s
+[Install]
+WantedBy=timers.target

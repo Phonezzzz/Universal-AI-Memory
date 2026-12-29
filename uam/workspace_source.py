@@ -725,8 +725,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--watch-seconds", type=int, help="repeat polling; minimum 5 seconds")
     parser.add_argument("--model", help="explicit local Ollama model; omitted means no model calls")
     parser.add_argument("--ollama-url", help="numeric loopback URL, default http://127.0.0.1:11434")
+    parser.add_argument("--model-timeout", type=int, default=30, help="local model request deadline in seconds (1–90, default 30)")
     parser.add_argument("--worker-only", action="store_true", help="process one queued enrichment job only")
     args = parser.parse_args(argv)
+    if not 1 <= args.model_timeout <= 90:
+        parser.error("--model-timeout must be between 1 and 90 (kept below the job lease)")
     if args.watch_seconds is not None and not 5 <= args.watch_seconds <= 86400:
         parser.error("--watch-seconds must be between 5 and 86400")
     try:
@@ -744,11 +747,11 @@ def main(argv: list[str] | None = None) -> int:
                 raise SourceError("invalid_model")
             from uam.workspace_extract import enrich_ollama, _endpoint
             try:
-                _endpoint(ollama_url, model, 30)
+                _endpoint(ollama_url, model, args.model_timeout)
             except Exception as exc:
                 raise SourceError("invalid_model_configuration") from exc
             def enrich(text, *, path):
-                return enrich_ollama(text, path=path, model=model, base_url=ollama_url)
+                return enrich_ollama(text, path=path, model=model, base_url=ollama_url, timeout=args.model_timeout)
         if args.worker_only and enrich is None:
             raise SourceError("model_not_configured")
     except (SourceError, StoreError, TypeError, OSError, ValueError) as exc:

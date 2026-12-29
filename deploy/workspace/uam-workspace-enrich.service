@@ -1,0 +1,24 @@
+[Unit]
+Description=UAM one bounded local model enrichment job
+After=uam-workspace.service
+Requires=uam-workspace.service
+[Service]
+Type=oneshot
+User=uam-workspace
+Group=uam-workspace
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/usr/bin/python3 -m uam.workspace_source --config /var/lib/uam-workspace/source.json --catalog /var/lib/uam-workspace/catalog/catalog.sqlite3 --worker-only --model qwen3:8b --ollama-url http://127.0.0.1:11438 --model-timeout 90
+TimeoutStartSec=115
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/uam-workspace/catalog
+InaccessiblePaths=/var/lib/uam-workspace/authority /var/lib/uam-workspace/authority-credentials -/var/lib/uam-publish
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=768M
+CPUQuota=75%
+Nice=10

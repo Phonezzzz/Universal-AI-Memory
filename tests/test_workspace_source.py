@@ -480,6 +480,26 @@ class GitFixture(unittest.TestCase):
         self.assertNotIn(str(unsafe), result.stderr)
         self.assertTrue(json.loads(result.stderr)["error_codes"])
 
+    def test_worker_cli_passes_bounded_model_timeout(self):
+        from uam.workspace_catalog import Catalog
+        config = self.base / "source.json"
+        config.write_text(json.dumps({"repo_path": str(self.repo), "repo": "Synthetic/Knowledge", "projects": {"demo": "demo-scope"}}))
+        config.chmod(0o600)
+        db = self.base / "catalog.sqlite3"
+        catalog = Catalog(db, create=True)
+        ws.poll_once(self.source(), catalog)
+        argv = ["--config", str(config), "--catalog", str(db), "--worker-only",
+                "--model", "test-model", "--model-timeout", "90"]
+        with patch("uam.workspace_extract._request_ollama",
+                   return_value={"done": True, "response": '{"lines":[2]}'}) as req:
+            self.assertEqual(ws.main(argv), 0)
+        self.assertEqual(req.call_args.args[3], 90)
+        self.assertEqual(catalog.status("demo-scope")["completed_jobs"], 1)
+        for invalid in ("0", "91"):
+            with self.subTest(invalid=invalid), self.assertRaises(SystemExit) as exc:
+                ws.main(argv[:-1] + [invalid])
+            self.assertEqual(exc.exception.code, 2)
+
     def test_cancelled_worker_does_not_claim(self):
         source = self.source()
         source.cancel.set()
