@@ -12,6 +12,8 @@ Read [README](../README.md), [AGENTS.md](../AGENTS.md) and [STATUS](STATUS.md) f
 
 ## Install, operate, integrate
 
+- [Agent-Workspace shared knowledge: operation](WORKSPACE-OPERATIONS.md), [client integration and qualification](WORKSPACE-CLIENTS.md), [optional same-audience publisher](WORKSPACE-PUBLISH.md).
+
 - [Deployment and local UAM smoke](DEPLOYMENT.md); [Journal operations](JOURNAL_OPERATIONS.md)
 - [Agent template for a registered project](JOURNAL_AGENTS.md); [historical UAM task template](AGENTS.md)
 - [Client integrations](../integrations/README.md), [journal trial](../integrations/JOURNAL_TRIAL.md), [continuity view](CONTINUITY-VIEW.md), [handoff trials](HANDOFF.md)

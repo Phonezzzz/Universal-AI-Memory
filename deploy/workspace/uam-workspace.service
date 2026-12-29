@@ -1,0 +1,28 @@
+[Unit]
+Description=UAM shared research catalog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=uam-workspace
+Group=uam-workspace
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/usr/bin/python3 -m uam.workspace_source --config /var/lib/uam-workspace/source.json --catalog /var/lib/uam-workspace/catalog/catalog.sqlite3 --watch-seconds 120
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/uam-workspace/source.git /var/lib/uam-workspace/catalog
+InaccessiblePaths=/var/lib/uam-workspace/authority /var/lib/uam-workspace/authority-credentials -/var/lib/uam-publish
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=768M
+CPUQuota=75%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

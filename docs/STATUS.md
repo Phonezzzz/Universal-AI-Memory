@@ -6,6 +6,10 @@ Core implementation: v0.2.0, source-only import from the verified original distr
 
 What is implemented: curated memory, scoped access and proposals/review; versioned decisions and task epochs; search and artifact/effect records; backup/migration/quarantine; separate project/device/workspace journal, bounded observer, explicit owner intake, safe metadata events, local CLI/MCP, synthetic managed execution and trial kits.
 
+## Shared workspace catalog (new engineering batch)
+
+Derived catalog v2, bounded Git poll and literal extraction, optional local Ollama, scoped local NDJSON/MCP Unix broker, independent backup/restore and optional same-audience generated GitHub branch. Unsupported archives/PDF appear as explicit unprocessed source locators, not silently indexed; no archive content processed. See [operations](WORKSPACE-OPERATIONS.md). Catalog is not the authoritative decision store. Real host/service/agent qualification and per-client scope must be reported separately.
+
 ## Evidence chronology
 
 - Original cloud suite: 150 tests, 148 passed, 2 explicit AF_UNIX environment skips, 0 failures; independent adversarial review 16 passes after corrections.

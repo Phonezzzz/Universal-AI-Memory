@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily UAM derived catalog backup
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit=uam-workspace-backup.service
+
+[Install]
+WantedBy=timers.target

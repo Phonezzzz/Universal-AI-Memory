@@ -1,0 +1,11 @@
+[Unit]
+Description=Publish updated shared research discovery index
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=3min
+AccuracySec=15s
+Unit=uam-workspace-publish.service
+
+[Install]
+WantedBy=timers.target
