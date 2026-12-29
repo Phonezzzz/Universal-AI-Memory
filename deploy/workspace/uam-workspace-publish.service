@@ -1,0 +1,24 @@
+[Unit]
+Description=UAM same-audience GitHub-only discovery index
+After=network-online.target uam-workspace-projection.service
+Wants=network-online.target
+Requires=uam-workspace-projection.service
+
+[Service]
+Type=oneshot
+User=uam-publish
+Group=uam-publish
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/usr/bin/python3 -m uam.workspace_publish --projection-file /var/lib/uam-index-view/INDEX.json --source-uid @SOURCE_UID@ --source-project-path projects/SlavikAI --repo Phonezzzz/Agent-Workspace --project slavikai --source-branch master --expected-repo-id 1517121114 --credential-file /var/lib/uam-publish/credentials/github.token --authorize-same-audience-private-index
+TimeoutStartSec=480
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/var/lib/uam-index-view /var/lib/uam-publish/credentials
+InaccessiblePaths=/var/lib/uam-workspace
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+CPUQuota=50%
+Nice=10

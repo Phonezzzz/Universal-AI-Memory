@@ -1,0 +1,29 @@
+[Unit]
+Description=Scoped local UAM shared memory socket
+After=uam-workspace.service
+Requires=uam-workspace.service
+
+[Service]
+Type=simple
+User=uam-workspace
+Group=uam-clients
+RuntimeDirectory=uam-workspace
+RuntimeDirectoryMode=0750
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/usr/bin/python3 -m integrations.workspace_socket serve --root /var/lib/uam-workspace/authority --catalog /var/lib/uam-workspace/catalog/catalog.sqlite3 --socket /run/uam-workspace/workspace.sock
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/uam-workspace/authority /var/lib/uam-workspace/catalog /run/uam-workspace
+InaccessiblePaths=/var/lib/uam-workspace/credentials /var/lib/uam-workspace/authority-credentials -/var/lib/uam-publish
+RestrictAddressFamilies=AF_UNIX
+MemoryMax=384M
+CPUQuota=50%
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

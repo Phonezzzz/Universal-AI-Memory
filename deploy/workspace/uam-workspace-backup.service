@@ -1,0 +1,20 @@
+[Unit]
+Description=UAM reproducible local derived-catalog backup
+After=uam-workspace.service
+
+[Service]
+Type=oneshot
+User=uam-workspace
+Group=uam-workspace
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/bin/sh -c 'exec /usr/bin/python3 -m uam.workspace_backup create --db /var/lib/uam-workspace/catalog/catalog.sqlite3 --destination /var/lib/uam-workspace/backups/$(date -u +%%Y-%%m-%%dT%%H%%M%%SZ)'
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/uam-workspace/catalog /var/lib/uam-workspace/backups
+InaccessiblePaths=/var/lib/uam-workspace/credentials /var/lib/uam-workspace/authority /var/lib/uam-workspace/authority-credentials -/var/lib/uam-publish
+MemoryMax=512M
+CPUQuota=50%
+Nice=10

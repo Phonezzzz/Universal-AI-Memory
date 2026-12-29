@@ -14,6 +14,10 @@
 - `docs/`: [спецификация Local Project Journal](docs/LOCAL_PROJECT_JOURNAL.md), [приватность](docs/JOURNAL_PRIVACY.md), [операции/установка](docs/JOURNAL_OPERATIONS.md), [AGENTS.md](docs/JOURNAL_AGENTS.md), [изменения памяти v0.2](docs/V02-MEMORY.md), схемы, ограничения. [README v0.1](README-v01.md) и исходные документы/доказательства v0.1 сохранены как история, не текущие инструкции для миграции.
 - `tests/`, `evidence/`, `examples/`: предыдущие и новые тесты, независимое ревью, измерения, synthetic project и инструкция приёмки. Главная реальная приёмка I (два разных агента) не заменяется тестом двух Python-процессов.
 
+## Автоматическая общая проектная память
+
+Новый пакет `uam.workspace_*` индексирует утверждённые Git-источники Agent-Workspace в отдельный производный каталог: точные Git-версии, bounded evidence, history, searchable research, pending enrichment, unsupported format notices, scoped CLI/MCP and optional separately authorized same-audience GitHub-only view. Исследование не является полномочием или решением Owner; существующие UAM Store/Journal сохраняют свои границы. Состояние реальной эксплуатации и инструкции — [WORKSPACE-OPERATIONS](docs/WORKSPACE-OPERATIONS.md), [WORKSPACE-CLIENTS](docs/WORKSPACE-CLIENTS.md), [WORKSPACE-PUBLISH](docs/WORKSPACE-PUBLISH.md).
+
 ## Проверка архива и среды
 
 Linux Ubuntu/другой совместимый Linux, Python 3.12 stdlib и фактически связанная SQLite с FTS5, поддержка безопасного anchored Linux `openat2`; без обязательного внешнего пакета, GPU, аккаунта, сетевого сервиса, модели. Установка в рабочие профили не выполнялась. Распакуйте в новый изолированный каталог, выполните:

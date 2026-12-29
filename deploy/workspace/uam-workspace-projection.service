@@ -1,0 +1,21 @@
+[Unit]
+Description=Build same-audience derived discovery view
+After=uam-workspace.service
+Requires=uam-workspace.service
+
+[Service]
+Type=oneshot
+User=uam-workspace
+Group=uam-workspace
+WorkingDirectory=/opt/uam-workspace/current
+ExecStart=/usr/bin/python3 -m uam.workspace_projection --catalog /var/lib/uam-workspace/catalog/catalog.sqlite3 --project slavikai --repo Phonezzzz/Agent-Workspace --output /var/lib/uam-index-view/INDEX.json
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/uam-workspace/catalog /var/lib/uam-index-view
+InaccessiblePaths=/var/lib/uam-workspace/credentials /var/lib/uam-workspace/authority /var/lib/uam-workspace/authority-credentials /var/lib/uam-publish
+MemoryMax=512M
+CPUQuota=50%
+Nice=10
