@@ -15,7 +15,7 @@ What is implemented: curated memory, scoped access and proposals/review; version
 
 ## Isolated dialogue archive candidate
 
-`uam.dialogue_archive`: owner-only private SQLite, normalized JSON, selected single graph from ChatGPT export, selected/staged Codex JSONL message events, idempotent inbox scan, version history, scoped project/day/lexical recall, bounded exact reads and durable last scan. Coverage remains unknown. Synthetic tests only; no live capture, data sharing, hook installation, agent MCP integration or deploy. See [dialogue archive](DIALOGUE_ARCHIVE.md).
+`uam.dialogue_archive`: owner-only private SQLite, normalized JSON, selected single graph from ChatGPT export, selected/staged Codex JSONL message events, idempotent inbox scan, version history, scoped project/day/lexical recall, bounded exact reads and durable last scan. Coverage remains unknown. Synthetic fixture tests and real separately isolated synthetic CLI capture: Codex 4 and Antigravity 6 visible messages, exact repeat 0; [trial evidence](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md). No ordinary live-chat capture, data sharing, hook installation, agent MCP integration or deploy. See [dialogue archive](DIALOGUE_ARCHIVE.md).
 
 ## Unresolved
 

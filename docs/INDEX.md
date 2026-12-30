@@ -22,6 +22,8 @@ Read [README](../README.md), [AGENTS.md](../AGENTS.md) and [STATUS](STATUS.md) f
 
 ## Evidence and research
 
+- [Isolated real CLI dialogue capture trial](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md)
+
 - [Real Codex → Antigravity experiment](../evidence/CODEX-ANTIGRAVITY.md)
 - [Prior synthetic acceptance](../evidence/ACCEPTANCE.md), [independent v0.2 review](../evidence/independent-review-v02.md), [transport](../evidence/TRANSPORT.md)
 - `tests/` executable synthetic suite and `evidence/*benchmark*` code/synthetic measurements; historical logs are not current test results.

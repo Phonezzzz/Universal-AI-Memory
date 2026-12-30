@@ -105,7 +105,7 @@ class DialogueTests(unittest.TestCase):
         self.assertFalse(r['latest_observed'])
 
     def test_private_root_required(self):
-        public=Path(self.tmp.name)/'public'; public.mkdir(mode=0o755)
+        public=Path(self.tmp.name)/'public'; public.mkdir(mode=0o755); public.chmod(0o755)
         with self.assertRaises(ArchiveError): Vault(public)
 
     def test_chatgpt_visible_branch_normalization(self):
@@ -173,6 +173,33 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(self.v.import_snapshot(SCOPE,s)['new_revisions'],2)
         self.assertEqual(self.v.import_snapshot(SCOPE,s)['new_revisions'],0)
 
+    def test_codex_0164_completed_items_capture_visible_not_prompt_injection(self):
+        def event(typ,payload): return {'timestamp':'2026-12-30T08:18:00Z','type':typ,'payload':payload}
+        def item(typ,id,content): return event('event_msg',{'type':'item_completed','turn_id':'turn1','item':{'type':typ,'id':id,'content':content}})
+        rows=[event('session_meta',{'id':'fixture-0164','session_id':'fixture-0164'}),event('event_msg',{'type':'task_started','turn_id':'turn1'}),
+              event('response_item',{'type':'message','role':'user','content':[{'type':'input_text','text':'Injected runtime context, not a user message'}]}),
+              item('UserMessage','user1',[{'type':'text','text':'Synthetic user prompt','text_elements':[]}]),
+              item('Reasoning','reason1',[{'type':'text','text':'Internal reasoning excluded'}]),
+              event('response_item',{'type':'message','role':'assistant','content':[{'type':'output_text','text':'Synthetic reply'}]}),
+              item('AgentMessage','reply1',[{'type':'Text','text':'Synthetic reply'}]),
+              event('event_msg',{'type':'task_complete','turn_id':'turn1'})]
+        text='\n'.join(json.dumps(row) for row in rows)+'\n'
+        s=dialogue_archive.normalize_codex_events(text,'fixture-0164')
+        self.assertEqual({(m['role'],m['text']) for m in s['messages']},{('user','Synthetic user prompt'),('assistant','Synthetic reply')})
+        self.assertEqual(s['omitted'],6)
+        self.assertEqual(self.v.import_snapshot(SCOPE,s)['new_revisions'],2)
+
+    def test_codex_mixed_turn_duplicate_layers_not_same_text_across_turns(self):
+        def line(payload):return json.dumps({'timestamp':'2026-12-30T08:18:00Z','type':'event_msg','payload':payload})
+        rows=[line({'type':'task_started','turn_id':'t1'}),line({'type':'user_message','message':'same'}),
+              line({'type':'item_completed','turn_id':'t1','item':{'type':'UserMessage','id':'u1','content':[{'type':'text','text':'same'}]}}),
+              line({'type':'task_complete','turn_id':'t1'}),line({'type':'task_started','turn_id':'t2'}),
+              line({'type':'user_message','message':'same'}),line({'type':'task_complete','turn_id':'t2'})]
+        s=dialogue_archive.normalize_codex_events('\n'.join(rows)+'\n','mixed')
+        self.assertEqual(len(s['messages']),2)
+        self.assertEqual({m['text'] for m in s['messages']},{'same'})
+        self.assertEqual(len({m['id'] for m in s['messages']}),2)
+
     def test_automatic_codex_inbox_scan_append(self):
         inbox=Path(self.tmp.name)/'codex-inbox'; inbox.mkdir(mode=0o700)
         transcript=inbox/'fixture-session.jsonl'
@@ -184,6 +211,38 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(self.v.scan(SCOPE,inbox,codex_events=True)['new_revisions'],1)
         self.assertEqual(self.v.scan(SCOPE,inbox,codex_events=True)['new_revisions'],0)
         self.assertEqual(len(self.v.day(SCOPE,'2026-12-30')['items']),2)
+
+    def test_agy_visible_turn_prompt_final_only_and_repeated_import(self):
+        rows=[{'event':'init','conversation_id':'agy-fixture','init':{'cwd':'fixture-only'}},
+              {'event':'step_update','step_update':{'conversation_id':'agy-fixture','step_index':1,'step_type':'internal','text_delta':'hidden content is not a user-visible reply'}},
+              {'event':'result','result':{'conversation_id':'agy-fixture','status':'SUCCESS','response':'Fixture final text','num_turns':1}}]
+        stream='\n'.join(json.dumps(r) for r in rows)+'\n'
+        s=dialogue_archive.normalize_agy_stream(stream,'Fixture user text','turn1','2026-12-30T00:00:00Z','2026-12-30T00:00:01Z')
+        self.assertEqual({(m['role'],m['text']) for m in s['messages']},{('user','Fixture user text'),('assistant','Fixture final text')})
+        self.assertEqual(s['conversation_id'],'agy-fixture'); self.assertEqual(s['source_version'],None)
+        self.assertEqual(self.v.import_snapshot(SCOPE,s)['new_revisions'],2)
+        self.assertEqual(self.v.import_snapshot(SCOPE,s)['new_revisions'],0)
+        self.assertFalse(self.v.search(SCOPE,'hidden content')['items'])
+        s2=dialogue_archive.normalize_agy_stream(stream,'Fixture second user text','turn2','2026-12-30T00:00:02Z','2026-12-30T00:00:03Z')
+        self.assertEqual(self.v.import_snapshot(SCOPE,s2)['new_revisions'],2)
+        self.assertEqual(len(self.v.day(SCOPE,'2026-12-30')['items']),4)
+
+    def test_agy_incomplete_or_cross_conversation_stream_rejected(self):
+        init={'event':'init','conversation_id':'agy-fixture'}
+        wrong={'event':'result','result':{'conversation_id':'other','status':'SUCCESS','response':'wrong'}}
+        for rows in ([init],[init,wrong]):
+            with self.assertRaises(ArchiveError): dialogue_archive.normalize_agy_stream('\n'.join(json.dumps(r) for r in rows),'hello','turn1','2026-12-30T00:00:00Z','2026-12-30T00:00:01Z')
+
+    def test_codex_scan_identity_is_session_not_filename(self):
+        inbox=Path(self.tmp.name)/'codex-id'; inbox.mkdir(mode=0o700)
+        rows=[{'timestamp':'2026-12-30T00:00:00Z','type':'session_meta','payload':{'id':'stable-session','session_id':'stable-session'}},
+              {'timestamp':'2026-12-30T00:00:01Z','type':'event_msg','payload':{'type':'user_message','message':'message'}}]
+        f=inbox/'original.jsonl'; f.write_text('\n'.join(json.dumps(r) for r in rows)+'\n'); f.chmod(0o600)
+        self.assertEqual(self.v.scan(SCOPE,inbox,codex_events=True)['new_revisions'],1)
+        f.rename(inbox/'rotated.jsonl')
+        self.assertEqual(self.v.scan(SCOPE,inbox,codex_events=True)['new_revisions'],0)
+        self.assertEqual(self.v.day(SCOPE,'2026-12-30')['items'][0]['conversation_id'],'stable-session')
+        with self.assertRaises(ArchiveError): dialogue_archive.normalize_codex_events('\n'.join(json.dumps(r) for r in rows),'wrong-selected-id')
 
     def test_inbox_rejects_symlink_without_import(self):
         inbox=Path(self.tmp.name)/'safe-inbox'; inbox.mkdir(mode=0o700)

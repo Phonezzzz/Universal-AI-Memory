@@ -5,6 +5,7 @@ The caller selects the source scope; input supplies evidence, never authority.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import datetime as dt
 import hashlib
 import json
@@ -156,7 +157,7 @@ def select_chatgpt_export(data,conversation_id):
     return normalize_chatgpt(matches[0])
 
 
-def normalize_codex_events(text,conversation_id,source_version=None):
+def normalize_codex_events(text,conversation_id=None,source_version=None,*,fallback_id=None):
     """Normalize only user/agent message events in an owner-provided JSONL copy.
 
     Source line identity is stable for an append-only transcript; rewrites or
@@ -165,20 +166,90 @@ def normalize_codex_events(text,conversation_id,source_version=None):
     """
     if not isinstance(text,str) or len(text.encode('utf8'))>MAX_INPUT:
         raise ArchiveError('INPUT_TOO_LARGE')
-    records=[]; omitted=0
+    legacy=[]; completed=[]; omitted=0; active_turn=None; observed_session=None
     for pos,line in enumerate(text.splitlines(),1):
         if not line.strip(): continue
         event=_json(line.encode('utf8'))
         if not isinstance(event,dict): raise ArchiveError('INVALID_EVENT')
         pl=event.get('payload')
-        if (event.get('type')!='event_msg' or not isinstance(pl,dict)
-            or pl.get('type') not in ('user_message','agent_message')
-            or pl.get('phase') not in (None,'final_answer','commentary')
-            or not isinstance(pl.get('message'),str)):
+        if event.get('type')=='session_meta' and isinstance(pl,dict):
+            ids={_identifier(pl[k]) for k in ('id','session_id') if pl.get(k) is not None}
+            if len(ids)>1 or (observed_session is not None and ids and observed_session not in ids):
+                raise ArchiveError('SESSION_ID_CONFLICT')
+            if ids: observed_session=ids.pop()
             omitted+=1; continue
-        records.append(dict(id=f'line:{pos:09d}',role='user' if pl['type']=='user_message' else 'assistant',
-            text=pl['message'],created_at=event.get('timestamp'),parent=None))
-    return _normalize(dict(schema_version=1,conversation_id=conversation_id,source_version=source_version,messages=records,omitted=omitted))
+        if event.get('type')!='event_msg' or not isinstance(pl,dict):
+            omitted+=1; continue
+        typ=pl.get('type')
+        if typ=='task_started':
+            active_turn=pl.get('turn_id') or pl.get('root_turn_id')
+            omitted+=1; continue
+        if typ=='task_complete':
+            active_turn=None
+            omitted+=1; continue
+        turn=pl.get('turn_id') or active_turn
+        if turn is not None: turn=_identifier(turn)
+        if typ in ('user_message','agent_message') and pl.get('phase') in (None,'final_answer','commentary') and isinstance(pl.get('message'),str):
+            legacy.append((turn,dict(id=f'line:{pos:09d}',role='user' if typ=='user_message' else 'assistant',text=pl['message'],created_at=event.get('timestamp'),parent=None)))
+            continue
+        # 0.164.0 emits user and agent messages as completed UI items.
+        # response_item may contain injected user-role environment context,
+        # so never infer user-visible content from that lower-level stream.
+        item=pl.get('item')
+        if typ!='item_completed' or not isinstance(item,dict) or item.get('type') not in ('UserMessage','AgentMessage') or item.get('phase') not in (None,'final_answer','commentary'):
+            omitted+=1; continue
+        blocks=item.get('content')
+        if not isinstance(blocks,list) or not blocks or not all(isinstance(b,dict) and b.get('type') in ('text','Text') and isinstance(b.get('text'),str) for b in blocks):
+            omitted+=1; continue
+        item_id=_identifier(item.get('id'))
+        # Item IDs are namespaced by observed turn; without a turn use the
+        # stable item ID alone and leave coverage/order unknown.
+        prefix=f'item:{turn}:' if turn is not None else 'item:'
+        completed.append((turn,dict(id=prefix+item_id,role='user' if item['type']=='UserMessage' else 'assistant',text='\n'.join(b['text'] for b in blocks),created_at=event.get('timestamp'),parent=None)))
+    # Deduplicate same-turn identical legacy/completed representations one
+    # for one. Never deduplicate equal text across distinct turns or items.
+    matched=Counter((turn,m['role'],m['text']) for turn,m in completed if turn is not None)
+    records=[m for _,m in completed]
+    for turn,m in legacy:
+        k=(turn,m['role'],m['text'])
+        if turn is not None and matched[k]>0:
+            matched[k]-=1; omitted+=1
+        else: records.append(m)
+    if observed_session is not None and conversation_id is not None and conversation_id!=observed_session:
+        raise ArchiveError('CONVERSATION_SELECTION_MISMATCH')
+    return _normalize(dict(schema_version=1,conversation_id=observed_session or conversation_id or fallback_id,source_version=source_version,messages=records,omitted=omitted))
+
+
+def normalize_agy_stream(stream,prompt,turn_id,sent_at,received_at):
+    """One Antigravity CLI print turn, using an owner-observed input and result.
+
+    CLI 1.6.5 stream init/result identify the conversation but do not include
+    complete input text or message timestamps. The launcher must record the
+    exact submitted prompt and local send/receipt timestamps. Never archive
+    step_update deltas (which may include internal reasoning or tool output).
+    """
+    if not isinstance(stream,str) or len(stream.encode('utf8'))>MAX_INPUT:
+        raise ArchiveError('INPUT_TOO_LARGE')
+    turn=_identifier(turn_id); sent=_stamp(sent_at); received=_stamp(received_at)
+    if received<sent: raise ArchiveError('INVALID_TIMESTAMP_ORDER')
+    starts=[]; results=[]; omitted=0
+    for line in stream.splitlines():
+        if not line.strip(): continue
+        row=_json(line.encode('utf8'))
+        if not isinstance(row,dict): raise ArchiveError('INVALID_EVENT')
+        typ=row.get('event')
+        if typ=='init': starts.append(_identifier(row.get('conversation_id')))
+        elif typ=='result':
+            r=row.get('result')
+            if not isinstance(r,dict): raise ArchiveError('INVALID_AGY_RESULT')
+            results.append(r)
+        else: omitted+=1
+    if len(starts)!=1 or len(results)!=1 or results[0].get('status')!='SUCCESS' or results[0].get('conversation_id')!=starts[0]:
+        raise ArchiveError('INCOMPLETE_OR_MISMATCHED_AGY_TURN')
+    uid=f'turn:{turn}:user'; aid=f'turn:{turn}:assistant'
+    records=[dict(id=uid,role='user',created_at=sent,text=prompt,parent=None),
+             dict(id=aid,role='assistant',created_at=received,text=results[0].get('response'),parent=uid)]
+    return _normalize(dict(schema_version=1,conversation_id=starts[0],source_version=None,messages=records,omitted=omitted))
 
 
 def _private_dir(path):
@@ -356,7 +427,7 @@ class Vault:
             count+=1
             try:
                 if codex_events:
-                    s=normalize_codex_events(_safe_file(f,raw=True).decode('utf8'),f.stem)
+                    s=normalize_codex_events(_safe_file(f,raw=True).decode('utf8'),fallback_id=f.stem)
                 else:
                     s=_safe_file(f)
                     if chatgpt: s=normalize_chatgpt(s)
@@ -380,6 +451,7 @@ def main(argv=None):
     ingest=sub.add_parser('import'); formats=ingest.add_mutually_exclusive_group()
     formats.add_argument('--chatgpt',action='store_true',help='Normalize one selected, user-visible exported graph from stdin.')
     formats.add_argument('--codex-events',action='store_true',help='Normalize a selected synthetic or approved local JSONL copy, from stdin.')
+    formats.add_argument('--agy-turn',action='store_true',help='Normalize an explicitly recorded Antigravity CLI turn envelope from stdin.')
     ingest.add_argument('--conversation'); ingest.add_argument('--source-version')
     scan=sub.add_parser('scan'); scan.add_argument('--inbox',required=True,type=Path); scan_formats=scan.add_mutually_exclusive_group()
     scan_formats.add_argument('--chatgpt',action='store_true'); scan_formats.add_argument('--codex-events',action='store_true')
@@ -401,7 +473,10 @@ def main(argv=None):
                 s=normalize_codex_events(raw.decode('utf8'),a.conversation,a.source_version)
             else:
                 s=_json(raw)
-                if a.chatgpt:
+                if a.agy_turn:
+                    if not isinstance(s,dict) or set(s)!={'stream','prompt','turn_id','sent_at','received_at'}: raise ArchiveError('INVALID_AGY_ENVELOPE')
+                    s=normalize_agy_stream(**s)
+                elif a.chatgpt:
                     if isinstance(s,list): s=select_chatgpt_export(s,a.conversation)
                     else:
                         s=normalize_chatgpt(s)
