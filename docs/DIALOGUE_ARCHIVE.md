@@ -48,3 +48,23 @@ All reads through this CLI are owner-only. Use an item's full scope, conversatio
 ## Candidate verification
 
 Cloud Linux, Python 3.12: 27 new synthetic tests, full portable suite 182 collected, 180 passed, 2 explicit pre-existing AF_UNIX environment skips, 0 failures. Synthetic 10,000 short messages: 178 ms initial import, 69 ms exact repeat (0 additional records), 3 ms first 30-item day view, 3 ms exact text search; about 8.3 MB SQLite file. Timings are a one-run local cloud measurement, not a basement hardware qualification. No provider, network, real transcript or deployment in portable synthetic tests. See [real separate CLI test](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md): Codex 0.164.0 and Antigravity CLI 1.6.5, 10 actual synthetic user-visible messages, 27 focused tests on home PC. Broader source collection, ordinary-agent scoped MCP access, retention/deletion, encrypted backup, power loss and device lifecycle remain outstanding.
+
+## Opt-in new-project Codex CLI pilot
+
+`python3 -m uam.codex_project_collector` is an explicit, local acquisition adapter, not an unrestricted history crawler. The owner defines one canonical existing project root, a native CLI session directory, a UTC consent timestamp, an IANA source filename timezone and a private vault. It ignores rollout filenames before consent, then inspects only the initial metadata of candidate files to reject pre-consent or foreign-project sessions before reading their message records. Only native `cli`/`exec` user sessions are qualified, with exact project CWD and no explicit fork/parent metadata; later foreign `turn_context`, pre-consent visible messages, unsupported sources, insecure files, incomplete or changing input fail closed. No ordinary ChatGPT Desktop/Web/Android or other agents are claimed. A new Codex GUI format needs independent qualification. The filename fence assumes the specified local timezone and source timestamp conventions; coverage remains unknown, including clock discontinuities and omitted source forms.
+
+Linux directory traversal uses pinned directory descriptors, never follows child symlinks, requires owner-owned directories and private single-link regular source files. A date directory in the user's primary group may be group-writable (native Codex can create mode 0775); world-writable or foreign-group-writable directories are refused. This does not grant access to raw files: each must independently be owner-owned/private, and all metadata scope gates still apply. Group write can affect availability. The vault is owner-only 0700 with 0600 SQLite, not encrypted or isolated from other same-UID applications.
+
+Example with explicitly authorized paths and time (fictional):
+
+```sh
+umask 077
+python3 -m uam.codex_project_collector --source /home/owner/.codex/sessions \
+  --project-root /home/owner/projects/example --vault /home/owner/private/uam-vault \
+  --activated-at 2026-12-30T12:00:00Z --timezone Europe/Vilnius \
+  --project example --account owner-local
+```
+
+A local systemd user oneshot/timer can run every minute without user interface or a model. Keep the consent fence fixed across restart. Use a separate private vault outside Git; no raw output in the service log, only counters and safe failure codes. Stop future capture with `systemctl --user disable --now uam-dialogue-codex.timer` and `systemctl --user stop uam-dialogue-codex.service`; existing data is not deleted. The pilot makes no source/profile edits or shared publication, and does not automatically grant model access. If the user manager stops on logout, the next login re-scans eligible logs still present. No automatic retention deletion or backup transfer. Long logs exceeding the bounded input size fail visibly (not silently truncated); no claim of complete capture. New actual source types and scoped cross-agent read APIs remain separate work.
+
+Pilot evidence: 13 dedicated scope/negative tests passed on an actual Linux home computer; an actual previously recorded synthetic Codex CLI log admitted exactly four messages (repeat zero). The owner-authorized live project timer and initial scan were verified; no actual new eligible project conversation had appeared at activation. See `evidence/CODEX-PROJECT-COLLECTOR-PILOT-2026-12-30.md`. No real conversation text, identifiers or private state are committed.

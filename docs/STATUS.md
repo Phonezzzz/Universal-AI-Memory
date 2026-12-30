@@ -15,7 +15,7 @@ What is implemented: curated memory, scoped access and proposals/review; version
 
 ## Isolated dialogue archive candidate
 
-`uam.dialogue_archive`: owner-only private SQLite, normalized JSON, selected single graph from ChatGPT export, selected/staged Codex JSONL message events, idempotent inbox scan, version history, scoped project/day/lexical recall, bounded exact reads and durable last scan. Coverage remains unknown. Synthetic fixture tests and real separately isolated synthetic CLI capture: Codex 4 and Antigravity 6 visible messages, exact repeat 0; [trial evidence](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md). No ordinary live-chat capture, data sharing, hook installation, agent MCP integration or deploy. See [dialogue archive](DIALOGUE_ARCHIVE.md).
+`uam.dialogue_archive`: owner-only private SQLite, normalized JSON, selected single graph from ChatGPT export, selected/staged Codex JSONL message events, idempotent inbox scan, version history, scoped project/day/lexical recall, bounded exact reads and durable last scan. Coverage remains unknown. Synthetic fixture tests and real separately isolated synthetic CLI capture: Codex 4 and Antigravity 6 visible messages, exact repeat 0; [trial evidence](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md). A separately authorized new-project native Codex CLI pilot now runs on the owner’s home computer. Initial live scan and timer succeeded; no new real project chat yet observed. See [pilot evidence](../evidence/CODEX-PROJECT-COLLECTOR-PILOT-2026-12-30.md). No ordinary ChatGPT capture, data sharing, hook installation, or agent MCP integration. See [dialogue archive](DIALOGUE_ARCHIVE.md).
 
 ## Unresolved
 

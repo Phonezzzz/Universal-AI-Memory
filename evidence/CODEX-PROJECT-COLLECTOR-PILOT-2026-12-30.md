@@ -1,0 +1,9 @@
+# Owner-authorized new-project Codex acquisition pilot — 2026-12-30
+
+Scope: home Linux computer, one exact canonical SlavikAI checkout, new native Codex CLI sessions only after owner consent. No historical dialogue import, agent profile edit, remote archive upload, new model, paid API, shared index change or production SlavikAI change. Local separate owner vault and minute timer.
+
+Verification: 13/13 focused tests on home Python 3.14.4, including old filename, old metadata, foreign project invalid tail (not parsed), changed CWD, pre-consent event, partial retry, symlink/insecure file, fork, non-user source, native exec source, 0775 owner-group native date directory and world-writable directory refusal. A genuine isolated synthetic Codex CLI log from prior trial produced four visible records under the approved synthetic project; repeated import zero. No real text or session IDs published. Production pilot source code and parser byte hashes verified before installing.
+
+First live service call safely failed on a native owner-group-writable date directory. Stop timer, qualify reason with metadata-only checks, reproduce in tests, accept owner-primary-group directory while retaining file mode/owner/single-link and descriptor/no-follow checks, refuse world-writable dirs. Re-run actual home focused and native synthetic checks. Subsequent owner-approved live scan succeeded: 0 candidates, 0 admissions, 0 errors, coverage unknown. User timer enabled and active; actual new project dialogue capture remains unobserved, not accepted yet. Only native CLI `cli`/`exec` are qualified; no claim of ordinary ChatGPT, GUI, or all account history coverage.
+
+Next automatic run verified at the following minute: successful status, zero candidates and revisions, database integrity `ok`, directory 0700 / database 0600. No user messages inspected or disclosed by the verification.
