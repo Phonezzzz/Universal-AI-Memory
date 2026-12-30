@@ -8,6 +8,7 @@ Read [README](../README.md), [AGENTS.md](../AGENTS.md) and [STATUS](STATUS.md) f
 - [Memory architecture (base)](ARCHITECTURE.md) and [v0.2 changes](V02-MEMORY.md)
 - [Memory API](API.md), [current schema](SCHEMA.sql), [v1 schema](SCHEMA-V01.sql), [v2 delta](MIGRATION-V02.sql)
 - [Local Project Journal](LOCAL_PROJECT_JOURNAL.md), [event schema](JOURNAL_EVENT_SCHEMA.md), [SQL schema](JOURNAL_SCHEMA.sql)
+- [Dialogue archive (isolated MVP)](DIALOGUE_ARCHIVE.md)
 - [Security](SECURITY.md), [journal privacy](JOURNAL_PRIVACY.md), [recovery and quarantine](RECOVERY.md)
 
 ## Install, operate, integrate
