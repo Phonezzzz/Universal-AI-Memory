@@ -8,6 +8,7 @@ Read [README](../README.md), [AGENTS.md](../AGENTS.md) and [STATUS](STATUS.md) f
 - [Memory architecture (base)](ARCHITECTURE.md) and [v0.2 changes](V02-MEMORY.md)
 - [Memory API](API.md), [current schema](SCHEMA.sql), [v1 schema](SCHEMA-V01.sql), [v2 delta](MIGRATION-V02.sql)
 - [Local Project Journal](LOCAL_PROJECT_JOURNAL.md), [event schema](JOURNAL_EVENT_SCHEMA.md), [SQL schema](JOURNAL_SCHEMA.sql)
+- [Dialogue archive (isolated MVP)](DIALOGUE_ARCHIVE.md)
 - [Security](SECURITY.md), [journal privacy](JOURNAL_PRIVACY.md), [recovery and quarantine](RECOVERY.md)
 
 ## Install, operate, integrate
@@ -20,6 +21,8 @@ Read [README](../README.md), [AGENTS.md](../AGENTS.md) and [STATUS](STATUS.md) f
 - [Provenance](PROVENANCE.md) and [import record](IMPORT.md)
 
 ## Evidence and research
+
+- [Isolated real CLI dialogue capture trial](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md)
 
 - [Real Codex → Antigravity experiment](../evidence/CODEX-ANTIGRAVITY.md)
 - [Prior synthetic acceptance](../evidence/ACCEPTANCE.md), [independent v0.2 review](../evidence/independent-review-v02.md), [transport](../evidence/TRANSPORT.md)

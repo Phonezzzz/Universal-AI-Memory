@@ -13,6 +13,10 @@ What is implemented: curated memory, scoped access and proposals/review; version
 - One actual Codex → Antigravity interruption/recovery: independent 7/7 criteria, 24/24 tests, preserved baseline and interrupted work. See [anonymized report](../evidence/CODEX-ANTIGRAVITY.md). This is one live direction; the original planned multi-direction and blocked scenarios remain open.
 - Re-run `scripts/check.sh --require-ipc` for current source evidence. Do not equate any previous test result with a different commit.
 
+## Isolated dialogue archive candidate
+
+`uam.dialogue_archive`: owner-only private SQLite, normalized JSON, selected single graph from ChatGPT export, selected/staged Codex JSONL message events, idempotent inbox scan, version history, scoped project/day/lexical recall, bounded exact reads and durable last scan. Coverage remains unknown. Synthetic fixture tests and real separately isolated synthetic CLI capture: Codex 4 and Antigravity 6 visible messages, exact repeat 0; [trial evidence](../evidence/DIALOGUE-ARCHIVE-REAL-CLI-TRIAL-2026-12-30.md). No ordinary live-chat capture, data sharing, hook installation, agent MCP integration or deploy. See [dialogue archive](DIALOGUE_ARCHIVE.md).
+
 ## Unresolved
 
 - Secure distinct-UID service/client/evaluator and host OS lifecycle, actual native hooks, full multi-client/multi-model and blocked-case verification, power-loss, storage/retention and authenticated/encrypted off-host backup are not fully qualified.
@@ -20,5 +24,5 @@ What is implemented: curated memory, scoped access and proposals/review; version
 - Direct scoped online read is authoritative for the local store at its epoch. Offline projection/packet is only a bounded previous view; it can be stale or tampered with and cannot transfer authorization, prove a live observer, or authorize effects.
 - Recognizable credential patterns are defense in depth, not guaranteed redaction. Scope cannot retract a previous disclosure. No production personal data is provided here.
 - Restore requires independent complete fresh external evidence and explicit approval (not successful integrity alone); arbitrary effects cannot be made exactly-once by new IDs. Unknown remains blocked.
-- Linux/openat2/FTS5 required; no broad cross-platform, remote executor, Agent Network, HA, automatic sync, external model API or autonomous discussion ingestion implemented.
+- Linux/openat2/FTS5 required; no broad cross-platform, remote executor, Agent Network, HA, automatic sync, external model API or live autonomous discussion collection qualified.
 - Old [LIMITATIONS](LIMITATIONS.md) and prior evidence are retained as historical base; where they say live test had not been done, the above chronology supersedes that status only.

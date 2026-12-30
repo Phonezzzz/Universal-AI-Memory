@@ -1,6 +1,6 @@
 # Research proposal: Intellectual discussion continuity
 
-**Status: exploratory, not implemented, not an approved runtime design or work order.** Unlike Local Project Journal, this addresses reasoning expressed in user-visible discussions, not file-change observation. The goal is to preserve the value of multi-hour intellectual work without trusting the native memory summary of any individual model. No hidden reasoning capture.
+**Status: historical exploratory concept, not a runtime work order.** The isolated [dialogue archive MVP](../DIALOGUE_ARCHIVE.md) implements a restricted owner-operated subset; live acquisition and sharing remain unqualified. Unlike Local Project Journal, this addresses reasoning expressed in user-visible discussions, not file-change observation. The goal is to preserve the value of multi-hour intellectual work without trusting the native memory summary of any individual model. No hidden reasoning capture.
 
 ## Problem and non-goals
 
