@@ -2,6 +2,8 @@
 
 ## Scope
 
+Experimental [Codex CLI text archive](CODEX-ARCHIVE.md) available for explicit local use. Synthetic tests only. No live collection enabled.
+
 Core implementation: v0.2.0, source-only import from the verified original distribution including the three corrected independent-review findings (secret-like metadata exposure, corrupted event summary/projection, missing unknown-operation/active-task projections). This repo also documents the later isolated laboratory adaptation and provides an opt-in portable continuity-view example. Neither changes the original laboratory services nor claims new model integration.
 
 What is implemented: curated memory, scoped access and proposals/review; versioned decisions and task epochs; search and artifact/effect records; backup/migration/quarantine; separate project/device/workspace journal, bounded observer, explicit owner intake, safe metadata events, local CLI/MCP, synthetic managed execution and trial kits.
@@ -20,5 +22,5 @@ What is implemented: curated memory, scoped access and proposals/review; version
 - Direct scoped online read is authoritative for the local store at its epoch. Offline projection/packet is only a bounded previous view; it can be stale or tampered with and cannot transfer authorization, prove a live observer, or authorize effects.
 - Recognizable credential patterns are defense in depth, not guaranteed redaction. Scope cannot retract a previous disclosure. No production personal data is provided here.
 - Restore requires independent complete fresh external evidence and explicit approval (not successful integrity alone); arbitrary effects cannot be made exactly-once by new IDs. Unknown remains blocked.
-- Linux/openat2/FTS5 required; no broad cross-platform, remote executor, Agent Network, HA, automatic sync, external model API or autonomous discussion ingestion implemented.
+- Linux/openat2/FTS5 required; no broad cross-platform, remote executor, Agent Network, HA, automatic sync, external model API or autonomous promotion of discussions into memory implemented.
 - Old [LIMITATIONS](LIMITATIONS.md) and prior evidence are retained as historical base; where they say live test had not been done, the above chronology supersedes that status only.
