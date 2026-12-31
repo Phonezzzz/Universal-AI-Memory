@@ -68,3 +68,23 @@ python3 -m uam.codex_project_collector --source /home/owner/.codex/sessions \
 A local systemd user oneshot/timer can run every minute without user interface or a model. Keep the consent fence fixed across restart. Use a separate private vault outside Git; no raw output in the service log, only counters and safe failure codes. Stop future capture with `systemctl --user disable --now uam-dialogue-codex.timer` and `systemctl --user stop uam-dialogue-codex.service`; existing data is not deleted. The pilot makes no source/profile edits or shared publication, and does not automatically grant model access. If the user manager stops on logout, the next login re-scans eligible logs still present. No automatic retention deletion or backup transfer. Long logs exceeding the bounded input size fail visibly (not silently truncated); no claim of complete capture. New actual source types and scoped cross-agent read APIs remain separate work.
 
 Pilot evidence: 13 dedicated scope/negative tests passed on an actual Linux home computer; an actual previously recorded synthetic Codex CLI log admitted exactly four messages (repeat zero). The owner-authorized live project timer and initial scan were verified; no actual new eligible project conversation had appeared at activation. See `evidence/CODEX-PROJECT-COLLECTOR-PILOT-2026-12-30.md`. No real conversation text, identifiers or private state are committed.
+
+## Local Work hook (experimental, disabled)
+
+For **locally orchestrated** Work with local execution only. [Hook contract](https://learn.chatgpt.com/docs/hooks). No assumption that ordinary ChatGPT chats, mobile, Work Cloud or a dot can invoke a local command. An installed desktop or a running child process does not establish delivery. No attempt to read transcript paths, profiles, credentials or other application state.
+
+Use a trusted installation outside the monitored checkout, a fresh private (0700) vault outside Git, a synthetic empty project and a single synthetic session for qualification. Configure the following command separately for UserPromptSubmit and Stop in a test profile only, replacing paths and labels. Do not interpolate event fields into the command.
+
+```sh
+cd /trusted/Universal-AI-Memory && /usr/bin/python3 -m uam.work_hook --root /private/work-vault --cwd /lab/example --project example --account fixture --session fixture-session
+```
+
+Supply one hook JSON event on stdin. The command accepts an exact absolute resolved cwd, session and turn ID. For an explicitly authorized dedicated project folder only, replacing --session ID with --all-sessions-in-cwd covers future sessions in that exact folder, regardless of account. Account is a label, not a credential. Never use a shared working directory. Hook delivery is synchronous. Remove both handlers to stop future capture. No persistent service. Same-UID, retention and plaintext restrictions above apply.
+
+The prompt event is an observed submission attempt. Stop supplies the latest assistant message, which may be incomplete. No task success inferred. Uses first receipt time in UTC (not provider creation time) and derived role:turn IDs within the original session. Same-role changed text is retained as another revision. Identical repeats for the same turn collapse. Ambiguous or absent prompt, missing reply, identified subagents, oversized events (>1 MiB) and known sensitive patterns fail with exit 1 and no input echo. Events never request denial or inject text. No durable delivery guarantee. Verify two unique markers, roles and parent with the owner CLI before relying on an installation:
+
+```sh
+printf '%s' 'fixture-marker' | python3 -m uam.dialogue_archive --root /private/work-vault --project example --provider chatgpt-work-local --agent main --account fixture search
+```
+
+Each event is partial with unknown source version. No claims of complete history, author identity or latest revision. No automatic disclosure to agents or promotion to decisions.

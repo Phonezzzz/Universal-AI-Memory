@@ -26,3 +26,5 @@ What is implemented: curated memory, scoped access and proposals/review; version
 - Restore requires independent complete fresh external evidence and explicit approval (not successful integrity alone); arbitrary effects cannot be made exactly-once by new IDs. Unknown remains blocked.
 - Linux/openat2/FTS5 required; no broad cross-platform, remote executor, Agent Network, HA, automatic sync, external model API or live autonomous discussion collection qualified.
 - Old [LIMITATIONS](LIMITATIONS.md) and prior evidence are retained as historical base; where they say live test had not been done, the above chronology supersedes that status only.
+
+Experimental local Work hook adapter in [Dialogue archive](DIALOGUE_ARCHIVE.md). Synthetic event tests only. No desktop profile or cloud hook configured.
